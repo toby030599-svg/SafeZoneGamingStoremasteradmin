@@ -1,312 +1,265 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="my">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Master Admin — Tier 0 Global Control Plane</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>SafeZone Master Admin</title>
   <style>
-    * { box-sizing: border-box; }
-    html, body {
-      max-width: 100%;
-      overflow-x: hidden;
-      background-color: #070b14;
-      color: #e5e7eb;
+    :root {
+      --bg: #0b1020;
+      --panel: #131b31;
+      --panel-2: #1a2542;
+      --text: #eef2ff;
+      --muted: #9aa7c7;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --border: rgba(255,255,255,.1);
     }
-    .glass-panel {
-      background: rgba(15, 23, 42, 0.78);
-      border: 1px solid rgba(148, 163, 184, 0.14);
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 76px;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 14px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
+      position: sticky; top: 10px; z-index: 20;
+    }
+    .brand { font-weight: 700; font-size: 16px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button, input, select, textarea {
+      font: inherit; color: var(--text); background: var(--panel-2);
+      border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #061224; border: none; }
+    button.ok { background: var(--ok); color: #052010; border: none; }
+    button.bad { background: var(--bad); color: #fff; border: none; }
+    .kpis {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px; margin: 14px 0;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
+      margin-bottom: 12px;
+    }
+    .kpi-num { font-size: 24px; font-weight: 800; margin-top: 4px; }
+    .muted { color: var(--muted); font-size: 13px; }
+    .item {
+      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+      border-top: 1px solid var(--border); padding: 12px 0;
+    }
+    .item:first-child { border-top: none; padding-top: 0; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--panel-2); }
+    .badge.ok { color: #86efac; }
+    .badge.warn { color: #fde68a; }
+    .badge.bad { color: #fca5a5; }
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      display: grid; grid-template-columns: repeat(5, 1fr);
+      background: rgba(11, 16, 32, .96); border-top: 1px solid var(--border); padding: 6px;
+    }
+    .bottom-nav button {
+      background: transparent; border: none; border-radius: 10px; padding: 8px 4px; font-size: 12px; color: var(--muted);
+    }
+    .bottom-nav button.active { background: var(--panel-2); color: var(--accent); }
+    .hidden { display: none !important; }
+    .login-box { max-width: 420px; margin: 48px auto; }
+    .toast {
+      position: fixed; right: 14px; bottom: 84px; z-index: 50;
+      background: #0f172a; border: 1px solid var(--accent); padding: 10px 14px; border-radius: 12px;
     }
   </style>
 </head>
-<body class="min-h-screen antialiased">
-  <!-- Mobile Drawer Backdrop -->
-  <div id="drawerBackdrop" class="fixed inset-0 z-30 hidden bg-black/70 md:hidden" onclick="toggleDrawer(false)"></div>
-
-  <div class="flex min-h-screen w-full max-w-full overflow-x-hidden">
-    <!-- Sidebar -->
-    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] -translate-x-full flex-col border-r border-slate-800 bg-[#0b1120] transition-transform duration-200 md:static md:w-72 md:shrink-0 md:translate-x-0">
-      <div class="flex items-center justify-between border-b border-slate-800 px-4 py-4">
-        <div class="flex min-w-0 items-center gap-3">
-          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/20 font-bold text-sky-400">M</div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-2">
-              <span class="truncate text-sm font-semibold text-white">Master Admin</span>
-              <span class="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">TIER 0</span>
-            </div>
-            <p class="truncate text-xs text-slate-400">Global Control Plane</p>
-          </div>
-        </div>
-        <button type="button" class="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white md:hidden" onclick="toggleDrawer(false)" aria-label="Close menu">✕</button>
+<body>
+  <!-- Login -->
+  <div id="loginView" class="wrap login-box">
+    <div class="card">
+      <h2 style="margin:0 0 6px">SafeZone Master Admin</h2>
+      <p class="muted" style="margin:0 0 14px">Demo ဝင်ကြည့်ရန် ခလုတ်ကို နှိပ်ပါ (သို့) email ရိုက်ထည့်ပါ။</p>
+      <div style="display:grid;gap:10px">
+        <input id="loginEmail" type="email" value="master@safezone.app" placeholder="Admin email" />
+        <button class="primary" onclick="doLogin()">Sign In</button>
       </div>
-
-      <nav class="flex-1 space-y-6 overflow-y-auto px-3 py-4 text-sm">
-        <div>
-          <p class="mb-2 px-3 text-[11px] font-semibold tracking-wider text-slate-500">COMMAND</p>
-          <div class="space-y-1">
-            <button type="button" data-view="overview" class="nav-btn flex w-full items-center justify-between rounded-lg bg-sky-500/15 px-3 py-2 text-left text-sky-300">
-              <span>Executive Overview</span>
-              <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
-            </button>
-            <button type="button" data-view="rbac" class="nav-btn flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-slate-300 hover:bg-slate-800/70">
-              <span>Admin Tiers &amp; RBAC</span>
-              <span class="text-xs text-slate-400">3 Roles</span>
-            </button>
-            <button type="button" data-view="audit" class="nav-btn flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-slate-300 hover:bg-slate-800/70">
-              <span>Immutable Audit Log</span>
-              <span class="rounded bg-rose-500/15 px-1.5 py-0.5 text-[11px] text-rose-300">Live</span>
-            </button>
-          </div>
-        </div>
-
-        <div>
-          <p class="mb-2 px-3 text-[11px] font-semibold tracking-wider text-slate-500">GOVERNANCE</p>
-          <div class="space-y-1">
-            <button type="button" data-view="approvals" class="nav-btn flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-slate-300 hover:bg-slate-800/70">
-              <span>Security &amp; Approvals</span>
-              <span id="pendingNavBadge" class="rounded bg-amber-500/15 px-2 py-0.5 text-[11px] text-amber-300">2 Pending</span>
-            </button>
-          </div>
-        </div>
-      </nav>
-
-      <div class="border-t border-slate-800 p-4">
-        <button id="lockdownBtn" type="button" onclick="toggleLockdown()" class="w-full rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25">
-          Emergency Lockdown: OFF
-        </button>
-      </div>
-    </aside>
-
-    <!-- Main Content -->
-    <div class="flex min-w-0 flex-1 flex-col">
-      <!-- Top Bar -->
-      <header class="sticky top-0 z-20 border-b border-slate-800 bg-[#080d18]/95 px-4 py-3 backdrop-blur">
-        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div class="flex min-w-0 items-center gap-3">
-            <button type="button" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 md:hidden" onclick="toggleDrawer(true)" aria-label="Open menu">☰</button>
-            <div class="min-w-0">
-              <h1 id="pageTitle" class="truncate text-base font-semibold text-white sm:text-lg">Executive Overview</h1>
-              <p id="lockdownBanner" class="hidden text-xs text-rose-300">EMERGENCY LOCKDOWN ACTIVE — Non-Tier-0 mutations frozen</p>
-            </div>
-          </div>
-
-          <div class="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto">
-            <input id="searchInput" type="search" placeholder="Search admins, policies, audit IDs..." class="w-full min-w-0 rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none sm:w-64" />
-            <div class="flex items-center gap-2">
-              <select id="envSelect" class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 focus:border-sky-500 focus:outline-none sm:flex-none">
-                <option value="prod-global">Production (Global)</option>
-                <option value="ap-south">AP-South Cluster</option>
-                <option value="eu-central">EU-Central Cluster</option>
-              </select>
-              <button type="button" onclick="exportAuditCsv()" class="shrink-0 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700">Export CSV</button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <main class="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
-        <!-- KPI Grid -->
-        <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <div class="glass-panel min-w-0 rounded-xl p-4">
-            <p class="text-[11px] font-semibold tracking-wider text-slate-400">GLOBAL SLA HEALTH</p>
-            <p class="mt-2 text-3xl font-bold text-white">99.98%</p>
-            <p class="mt-1 break-words text-xs text-slate-400">All 4 regions nominal</p>
-          </div>
-          <div class="glass-panel min-w-0 rounded-xl p-4">
-            <p class="text-[11px] font-semibold tracking-wider text-slate-400">DELEGATED ADMINS</p>
-            <p class="mt-2 text-3xl font-bold text-white">18</p>
-            <p class="mt-1 break-words text-xs text-slate-400">Scoped permissions enforced</p>
-          </div>
-          <div class="glass-panel min-w-0 rounded-xl p-4">
-            <p class="text-[11px] font-semibold tracking-wider text-slate-400">PENDING ESCALATIONS</p>
-            <p id="pendingCount" class="mt-2 text-3xl font-bold text-amber-300">2</p>
-            <p class="mt-1 break-words text-xs text-slate-400">Requires Master sign-off</p>
-          </div>
-          <div class="glass-panel min-w-0 rounded-xl p-4">
-            <p class="text-[11px] font-semibold tracking-wider text-slate-400">BLOCKED ANOMALIES</p>
-            <p class="mt-2 text-3xl font-bold text-emerald-300">142</p>
-            <p class="mt-1 break-words text-xs text-slate-400">Auto-quarantined by WAF</p>
-          </div>
-        </section>
-
-        <!-- Authority Matrix -->
-        <section class="glass-panel min-w-0 rounded-xl p-4 sm:p-5">
-          <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-            <h2 class="text-base font-semibold text-white">Authority Matrix (Master vs Admin 1 &amp; Admin 2)</h2>
-            <span class="text-xs text-slate-400">Clear separation of duties prevents privilege creep</span>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full min-w-[540px] text-left text-sm">
-              <thead>
-                <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
-                  <th class="py-2.5 pr-4">Capability</th>
-                  <th class="px-3 py-2.5">Master (Tier 0)</th>
-                  <th class="px-3 py-2.5">Admin 1 (Tier 1)</th>
-                  <th class="py-2.5 pl-3">Admin 2 (Tier 2)</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-800/80 text-slate-200">
-                <tr>
-                  <td class="py-2.5 pr-4">Global Policy &amp; Lockdown</td>
-                  <td class="px-3 py-2.5 text-emerald-300">Full Write</td>
-                  <td class="px-3 py-2.5 text-slate-400">Read Only</td>
-                  <td class="px-3 py-2.5 text-slate-500">None</td>
-                </tr>
-                <tr>
-                  <td class="py-2.5 pr-4">Role Delegation</td>
-                  <td class="px-3 py-2.5 text-emerald-300">Approve / Revoke</td>
-                  <td class="px-3 py-2.5 text-amber-300">Request Only</td>
-                  <td class="px-3 py-2.5 text-slate-500">None</td>
-                </tr>
-                <tr>
-                  <td class="py-2.5 pr-4">Audit Log Export</td>
-                  <td class="px-3 py-2.5 text-emerald-300">Signed CSV/JSON</td>
-                  <td class="px-3 py-2.5 text-slate-300">Scoped View</td>
-                  <td class="px-3 py-2.5 text-slate-400">Masked View</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <!-- Approvals & Audit Log -->
-        <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <div class="glass-panel min-w-0 rounded-xl p-4 sm:p-5">
-            <h2 class="mb-3 text-base font-semibold text-white">Escalation Approval Queue</h2>
-            <div id="approvalList" class="space-y-3"></div>
-          </div>
-
-          <div class="glass-panel min-w-0 rounded-xl p-4 sm:p-5">
-            <h2 class="mb-3 text-base font-semibold text-white">Recent Immutable Audit Events</h2>
-            <div id="auditList" class="space-y-2.5 text-xs"></div>
-          </div>
-        </section>
-      </main>
     </div>
   </div>
 
+  <!-- App -->
+  <div id="appView" class="wrap hidden">
+    <header class="topbar">
+      <div>
+        <div class="brand">SafeZone Master Admin</div>
+        <div class="muted" id="adminEmailLabel">master@safezone.app</div>
+      </div>
+      <div class="row">
+        <button onclick="toggleLang()" id="langBtn">EN</button>
+        <button onclick="doLogout()">Logout</button>
+      </div>
+    </header>
+
+    <section class="kpis">
+      <div class="card" style="margin:0"><div class="muted" data-i="orders">Orders</div><div class="kpi-num" id="kpiOrders">0</div></div>
+      <div class="card" style="margin:0"><div class="muted" data-i="wallet">Pending Top-Up</div><div class="kpi-num" id="kpiWallet">0</div></div>
+      <div class="card" style="margin:0"><div class="muted" data-i="users">Users</div><div class="kpi-num" id="kpiUsers">0</div></div>
+      <div class="card" style="margin:0"><div class="muted" data-i="chat">Open Chats</div><div class="kpi-num" id="kpiChat">0</div></div>
+    </section>
+
+    <div id="tab-orders" class="card"></div>
+    <div id="tab-wallet" class="card hidden"></div>
+    <div id="tab-users" class="card hidden"></div>
+    <div id="tab-promo" class="card hidden"></div>
+    <div id="tab-chat" class="card hidden"></div>
+  </div>
+
+  <nav id="bottomNav" class="bottom-nav hidden">
+    <button class="active" data-tab="orders" onclick="switchTab('orders')">Orders</button>
+    <button data-tab="wallet" onclick="switchTab('wallet')">Wallet</button>
+    <button data-tab="users" onclick="switchTab('users')">Users</button>
+    <button data-tab="promo" onclick="switchTab('promo')">Promo</button>
+    <button data-tab="chat" onclick="switchTab('chat')">Chat</button>
+  </nav>
+
+  <div id="toast" class="toast hidden"></div>
+
   <script>
-    const approvals = [
-      { id: 'ESC-904', title: 'Elevate Admin 1 → Regional Policy Scope', actor: 'ops-lead-sg', status: 'Pending' },
-      { id: 'ESC-905', title: 'Rotate HSM Root Signing Key (Staging)', actor: 'sec-bot', status: 'Pending' }
-    ];
+    const state = {
+      lang: 'my',
+      tab: 'orders',
+      orders: [
+        { id: 'ORD-101', user: 'Ko Ko', pkg: 'UC 660', status: 'Pending' },
+        { id: 'ORD-102', user: 'May', pkg: 'Diamonds 250', status: 'Done' }
+      ],
+      topups: [
+        { id: 'TOP-21', user: 'Kyaw', amount: '15,000 MMK', status: 'Pending' }
+      ],
+      users: [
+        { name: 'Ko Ko', email: 'koko@demo.app', balance: 25000, banned: false },
+        { name: 'May', email: 'may@demo.app', balance: 12000, banned: false }
+      ],
+      marquee: 'Welcome to SafeZone — Instant Delivery',
+      maintenance: false,
+      chats: [
+        { user: 'Kyaw', msg: 'Top-up ကြာနေလို့ပါ', reply: '' }
+      ]
+    };
 
-    const audits = [
-      { id: 'AUD-4410', time: '15:24 UTC', text: 'WAF quarantined 142 anomalous token bursts (AP-South)' },
-      { id: 'AUD-4409', time: '14:51 UTC', text: 'Admin 2 session expired automatically after idle TTL' },
-      { id: 'AUD-4408', time: '13:18 UTC', text: 'Master Admin verified SLA baseline across 4 regions' }
-    ];
+    const i18n = {
+      my: { orders: 'အော်ဒါများ', wallet: 'ငွေဖြည့်စောင့်ဆိုင်း', users: 'အသုံးပြုသူ', chat: 'ဖွင့်ထားသော Chat' },
+      en: { orders: 'Orders', wallet: 'Pending Top-Up', users: 'Users', chat: 'Open Chats' }
+    };
 
-    let lockdown = false;
-
-    function toggleDrawer(open) {
-      const sidebar = document.getElementById('sidebar');
-      const backdrop = document.getElementById('drawerBackdrop');
-      if (open) {
-        sidebar.classList.remove('-translate-x-full');
-        backdrop.classList.remove('hidden');
-      } else {
-        sidebar.classList.add('-translate-x-full');
-        backdrop.classList.add('hidden');
-      }
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2000);
     }
 
-    function toggleLockdown() {
-      lockdown = !lockdown;
-      const btn = document.getElementById('lockdownBtn');
-      const banner = document.getElementById('lockdownBanner');
-      btn.textContent = lockdown ? 'Emergency Lockdown: ON' : 'Emergency Lockdown: OFF';
-      banner.classList.toggle('hidden', !lockdown);
-      audits.unshift({
-        id: 'AUD-' + Math.floor(4411 + Math.random() * 500),
-        time: 'Just now',
-        text: `Master Admin toggled Emergency Lockdown → ${lockdown ? 'ENABLED' : 'DISABLED'}`
+    function doLogin() {
+      const email = document.getElementById('loginEmail').value.trim() || 'master@safezone.app';
+      document.getElementById('adminEmailLabel').textContent = email;
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('bottomNav').classList.remove('hidden');
+      renderAll();
+    }
+
+    function doLogout() {
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('bottomNav').classList.add('hidden');
+      document.getElementById('loginView').classList.remove('hidden');
+    }
+
+    function toggleLang() {
+      state.lang = state.lang === 'my' ? 'en' : 'my';
+      document.getElementById('langBtn').textContent = state.lang === 'my' ? 'EN' : 'MY';
+      document.querySelectorAll('[data-i]').forEach(el => {
+        el.textContent = i18n[state.lang][el.dataset.i];
       });
-      renderAudits();
     }
 
-    function resolveApproval(id, decision) {
-      const item = approvals.find(a => a.id === id);
-      if (!item) return;
-      item.status = decision;
-      audits.unshift({
-        id: 'AUD-' + Math.floor(4411 + Math.random() * 500),
-        time: 'Just now',
-        text: `${decision} ${item.id} (${item.title})`
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.add('hidden'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.querySelectorAll('#bottomNav button').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === tab);
       });
-      renderApprovals();
-      renderAudits();
     }
 
-    function renderApprovals() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const container = document.getElementById('approvalList');
-      const filtered = approvals.filter(a => !q || `${a.id} ${a.title} ${a.actor}`.toLowerCase().includes(q));
+    function renderAll() {
+      document.getElementById('kpiOrders').textContent = state.orders.length;
+      document.getElementById('kpiWallet').textContent = state.topups.filter(t => t.status === 'Pending').length;
+      document.getElementById('kpiUsers').textContent = state.users.length;
+      document.getElementById('kpiChat').textContent = state.chats.length;
 
-      const pendingCount = approvals.filter(a => a.status === 'Pending').length;
-      document.getElementById('pendingCount').textContent = String(pendingCount);
-      document.getElementById('pendingNavBadge').textContent = `${pendingCount} Pending`;
-
-      container.innerHTML = filtered.length
-        ? filtered.map(a => `
-            <div class="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="font-mono text-xs text-sky-300">${a.id}</span>
-                <span class="rounded px-2 py-0.5 text-[11px] ${a.status === 'Pending' ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'}">${a.status}</span>
-              </div>
-              <p class="mt-1.5 text-sm font-medium text-white">${a.title}</p>
-              <p class="text-xs text-slate-400">Requested by ${a.actor}</p>
-              ${a.status === 'Pending' ? `
-                <div class="mt-3 flex gap-2">
-                  <button type="button" onclick="resolveApproval('${a.id}', 'Approved')" class="rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500">Approve</button>
-                  <button type="button" onclick="resolveApproval('${a.id}', 'Rejected')" class="rounded bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700">Reject</button>
-                </div>` : ''}
-            </div>
-          `).join('')
-        : '<p class="text-xs text-slate-400">No matching escalations.</p>';
-    }
-
-    function renderAudits() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const container = document.getElementById('auditList');
-      const filtered = audits.filter(e => !q || `${e.id} ${e.text}`.toLowerCase().includes(q));
-      container.innerHTML = filtered.map(e => `
-        <div class="flex flex-col gap-1 rounded-lg border border-slate-800/80 bg-slate-900/60 p-2.5 sm:flex-row sm:items-center sm:justify-between">
-          <div class="min-w-0">
-            <span class="font-mono text-slate-400">${e.id}</span>
-            <span class="ml-2 break-words text-slate-200">${e.text}</span>
+      document.getElementById('tab-orders').innerHTML = '<h3 style="margin:0 0 10px">Orders</h3>' + state.orders.map((o, i) => `
+        <div class="item">
+          <div><b>${o.id}</b> · ${o.user} · <span class="muted">${o.pkg}</span> <span class="badge ${o.status === 'Done' ? 'ok' : 'warn'}">${o.status}</span></div>
+          <div class="row">
+            <button class="ok" onclick="setOrder(${i},'Done')">Done</button>
+            <button class="bad" onclick="setOrder(${i},'Reject')">Reject</button>
           </div>
-          <span class="shrink-0 text-slate-500">${e.time}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('tab-wallet').innerHTML = '<h3 style="margin:0 0 10px">Wallet Top-Ups</h3>' + state.topups.map((t, i) => `
+        <div class="item">
+          <div><b>${t.id}</b> · ${t.user} · ${t.amount} <span class="badge ${t.status === 'Approved' ? 'ok' : 'warn'}">${t.status}</span></div>
+          <div class="row">
+            <button class="ok" onclick="setTopup(${i},'Approved')">Approve</button>
+            <button class="bad" onclick="setTopup(${i},'Rejected')">Reject</button>
+          </div>
+        </div>
+      `).join('');
+
+      document.getElementById('tab-users').innerHTML = '<h3 style="margin:0 0 10px">Users</h3>' + state.users.map((u, i) => `
+        <div class="item">
+          <div><b>${u.name}</b> <span class="muted">(${u.balance.toLocaleString()} MMK)</span> <span class="badge ${u.banned ? 'bad' : 'ok'}">${u.banned ? 'Banned' : 'Active'}</span></div>
+          <button onclick="toggleBan(${i})">${u.banned ? 'Unban' : 'Ban'}</button>
+        </div>
+      `).join('');
+
+      document.getElementById('tab-promo').innerHTML = `
+        <h3 style="margin:0 0 10px">Promo & Maintenance</h3>
+        <div class="row" style="margin-bottom:10px">
+          <input id="marqueeInput" style="flex:1;min-width:200px" value="${state.marquee}" />
+          <button class="primary" onclick="saveMarquee()">Save</button>
+        </div>
+        <button onclick="toggleMaint()">Maintenance: ${state.maintenance ? 'ON' : 'OFF'}</button>
+      `;
+
+      document.getElementById('tab-chat').innerHTML = '<h3 style="margin:0 0 10px">Customer Chat</h3>' + state.chats.map((c, i) => `
+        <div class="item" style="display:block">
+          <div><b>${c.user}:</b> ${c.msg}</div>
+          ${c.reply ? `<div class="muted" style="margin-top:4px">Admin: ${c.reply}</div>` : ''}
+          <div class="row" style="margin-top:8px">
+            <input id="reply-${i}" style="flex:1;min-width:180px" placeholder="Reply..." />
+            <button class="primary" onclick="sendReply(${i})">Send</button>
+          </div>
         </div>
       `).join('');
     }
 
-    function exportAuditCsv() {
-      const rows = [['ID', 'Time', 'Event'], ...audits.map(a => [a.id, a.time, a.text])];
-      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'master-admin-audit.csv';
-      link.click();
-      URL.revokeObjectURL(url);
+    function setOrder(i, status) { state.orders[i].status = status; renderAll(); showToast(status); }
+    function setTopup(i, status) { state.topups[i].status = status; renderAll(); showToast(status); }
+    function toggleBan(i) { state.users[i].banned = !state.users[i].banned; renderAll(); showToast('Updated'); }
+    function saveMarquee() { state.marquee = document.getElementById('marqueeInput').value; showToast('Marquee saved'); }
+    function toggleMaint() { state.maintenance = !state.maintenance; renderAll(); showToast('Maintenance toggled'); }
+    function sendReply(i) {
+      const v = document.getElementById('reply-' + i).value.trim();
+      if (!v) return;
+      state.chats[i].reply = v;
+      renderAll();
+      showToast('Replied');
     }
-
-    document.getElementById('searchInput').addEventListener('input', () => {
-      renderApprovals();
-      renderAudits();
-    });
-
-    document.querySelectorAll('.nav-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.getElementById('pageTitle').textContent = btn.querySelector('span').textContent;
-        toggleDrawer(false);
-      });
-    });
-
-    renderApprovals();
-    renderAudits();
   </script>
 </body>
 </html>
