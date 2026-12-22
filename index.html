@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>SafeZone Master Admin — Tier 0</title>
+  <title>SafeZone Master Admin — Tier 0 (Clean Reset)</title>
   <style>
     :root {
       --bg: #090713;
@@ -32,7 +32,6 @@
 
     .app { max-width: 1080px; margin: 0 auto; padding: 12px; min-width: 0; }
 
-    /* Header */
     .top {
       position: sticky; top: 0; z-index: 40;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
@@ -73,7 +72,6 @@
     }
     .lock-bar.on { display: flex; }
 
-    /* KPIs */
     .kpis {
       display: grid; grid-template-columns: repeat(2, minmax(0,1fr));
       gap: 9px; margin: 12px 0;
@@ -83,7 +81,6 @@
     .kpi small { color: var(--muted); font-size: 10px; font-weight: 800; text-transform: uppercase; }
     .kpi strong { display: block; font-size: 20px; font-weight: 950; margin-top: 4px; }
 
-    /* Card / Panel */
     .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; min-width: 0; }
     .panel-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
     .panel-top h2 { margin: 0; font-size: 14px; font-weight: 950; }
@@ -100,18 +97,19 @@
     .row.pending { border-left: 4px solid var(--gold); }
     .row.approved { border-left: 4px solid var(--ok); }
     .row.rejected { border-left: 4px solid var(--bad); }
+    .row.risky { border-color: rgba(251,113,133,0.55); box-shadow: 0 0 0 1px rgba(251,113,133,0.18); }
 
     .tag { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 850; }
     .tag.pending { background: rgba(251,191,36,0.16); color: var(--gold); }
     .tag.approved { background: rgba(52,211,153,0.16); color: var(--ok); }
     .tag.rejected { background: rgba(251,113,133,0.16); color: var(--bad); }
+    .tag.sla-warn { background: rgba(251,113,133,0.18); color: #fecdd3; border: 1px solid rgba(251,113,133,0.45); }
 
     .table-wrap { overflow-x: auto; }
     table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 12px; }
     th, td { padding: 9px; border-bottom: 1px solid rgba(129,140,248,0.15); text-align: left; }
     th { color: var(--muted); font-size: 10.5px; }
 
-    /* Bottom Nav */
     .dock {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
       display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
@@ -120,6 +118,17 @@
     }
     .dock button { background: transparent; border-color: transparent; color: var(--muted); }
     .dock button.active { background: rgba(129,140,248,0.22); color: #fff; border-color: var(--line); }
+
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 70;
+      display: none; align-items: center; justify-content: center; padding: 14px;
+      background: rgba(5, 3, 12, 0.78); backdrop-filter: blur(6px);
+    }
+    .modal-bg.open { display: flex; }
+    .modal-card {
+      width: 100%; max-width: 440px; border-radius: 18px; padding: 16px;
+      background: #140f2b; border: 1px solid var(--line-hi);
+    }
 
     .hidden { display: none !important; }
     .toast {
@@ -140,7 +149,7 @@
             <span>SafeZone Master</span>
             <span class="badge-tier">TIER 0</span>
           </div>
-          <div class="sub" id="subText">Admin 1 &amp; Admin 2 ထက် ပိုမြင့်သော ထိန်းချုပ်မှု</div>
+          <div class="sub" id="subText">Clean Reset · Fraud &amp; SLA Control</div>
         </div>
       </div>
       <div class="actions">
@@ -151,24 +160,25 @@
     </header>
 
     <div id="lockBar" class="lock-bar">
-      <span id="lockMsg">Lockdown ဖွင့်ထားသည် — Admin 1 &amp; 2 ၏ Payout/Approve ကို ရပ်ထားသည်။</span>
+      <span>Lockdown ဖွင့်ထားသည် — Admin 1 &amp; 2 ၏ Payout/Approve ကို ရပ်ထားသည်။</span>
       <button class="gold" onclick="toggleLock()">Release</button>
     </div>
 
     <section class="kpis">
-      <div class="kpi"><small id="kRevLbl">Revenue</small><strong id="kRev">0</strong></div>
-      <div class="kpi"><small id="kProLbl">Net Profit</small><strong style="color:var(--ok)" id="kPro">0</strong></div>
-      <div class="kpi"><small id="kPenLbl">Pending</small><strong style="color:var(--gold)" id="kPen">0</strong></div>
-      <div class="kpi"><small id="kEscLbl">Escalated</small><strong style="color:var(--bad)" id="kEsc">0</strong></div>
+      <div class="kpi"><small>Revenue</small><strong id="kRev">0</strong></div>
+      <div class="kpi"><small>Net Profit</small><strong style="color:var(--ok)" id="kPro">0</strong></div>
+      <div class="kpi"><small>Pending</small><strong style="color:var(--gold)" id="kPen">0</strong></div>
+      <div class="kpi"><small>Risk Flags</small><strong style="color:var(--bad)" id="kRisk">0</strong></div>
     </section>
 
-    <!-- Tab 1: Queue -->
+    <!-- Tab 1: Queue + 1.2 Fraud/Reject/SLA -->
     <section id="tab-queue" class="panel">
       <div class="panel-top">
-        <h2 id="qTitle">Orders &amp; Top-Ups Queue</h2>
+        <h2>Orders &amp; Top-Ups Queue</h2>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <input id="qSearch" placeholder="Search..." oninput="renderQueue()" />
-          <button class="ghost" onclick="addTestOrder()">+ Test Order</button>
+          <input id="qSearch" placeholder="Search ID, slip, user..." oninput="render()" />
+          <button class="ghost" onclick="toggleSlaSort()" id="slaBtn">SLA: Newest</button>
+          <button class="ghost" onclick="openEntryModal()">+ Entry</button>
           <button class="ok" onclick="approveSafe()">Approve Safe</button>
         </div>
       </div>
@@ -207,23 +217,23 @@
 
       <div class="panel-top"><h2>Wallet Adjustment</h2></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
-        <input id="wUser" value="koko@safezone.app" />
-        <input id="wAmt" type="number" value="10000" />
+        <input id="wUser" placeholder="user@safezone.app" />
+        <input id="wAmt" type="number" placeholder="Amount MMK" />
         <button class="ok" onclick="adjWallet(1)">+ Credit</button>
         <button class="bad" onclick="adjWallet(-1)">- Debit</button>
       </div>
       <div id="walletList"></div>
     </section>
 
-    <!-- Tab 4: Audit & Restore -->
+    <!-- Tab 4: Audit & Reset -->
     <section id="tab-audit" class="panel hidden">
       <div class="panel-top">
-        <h2>Audit Log &amp; Restore</h2>
+        <h2>Audit Log &amp; Reset</h2>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
           <label class="ghost" style="padding:8px 11px;border-radius:11px;border:1px solid var(--line);cursor:pointer;font-size:12px;font-weight:800">
             Restore JSON <input type="file" accept=".json" hidden onchange="importJson(event)" />
           </label>
-          <button class="ghost" onclick="resetAll()">Reset</button>
+          <button class="bad" onclick="hardReset()">Reset Clean</button>
         </div>
       </div>
       <div id="auditList"></div>
@@ -237,35 +247,79 @@
     <button data-t="audit" onclick="openTab('audit')">Audit</button>
   </nav>
 
+  <!-- Modal 1: Add Order / Top-Up Entry -->
+  <div id="entryModal" class="modal-bg">
+    <div class="modal-card">
+      <h3 style="margin:0 0 10px">Add Queue Entry</h3>
+      <div style="display:grid;gap:8px">
+        <select id="mType">
+          <option value="Top-Up">Top-Up</option>
+          <option value="Order">Order</option>
+        </select>
+        <input id="mUser" placeholder="User ID / Account" />
+        <input id="mDetail" placeholder="Package or Payment Note" />
+        <input id="mSlip" placeholder="Slip / Ref ID (duplicate check)" />
+        <input id="mAmt" type="number" placeholder="Amount MMK" />
+        <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)">
+          <input id="mNewAcc" type="checkbox" /> New / unverified account
+        </label>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
+          <button class="ghost" onclick="closeModals()">Cancel</button>
+          <button class="gold" onclick="addEntry()">Add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Mandatory Reject Reason -->
+  <div id="rejectModal" class="modal-bg">
+    <div class="modal-card">
+      <h3 style="margin:0 0 8px">Reject Reason (Required)</h3>
+      <p id="rejectTarget" class="sub" style="margin:0 0 10px"></p>
+      <select id="rejectPreset" style="width:100%;margin-bottom:8px" onchange="syncRejectReason()">
+        <option value="">Choose reason...</option>
+        <option value="Duplicate / reused slip">Duplicate / reused slip</option>
+        <option value="Amount mismatch with slip">Amount mismatch with slip</option>
+        <option value="Invalid game ID / server">Invalid game ID / server</option>
+        <option value="High-risk / suspected fraud">High-risk / suspected fraud</option>
+      </select>
+      <input id="rejectReason" style="width:100%;margin-bottom:10px" placeholder="Or type custom reason..." />
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button class="ghost" onclick="closeModals()">Cancel</button>
+        <button class="bad" onclick="confirmReject()">Confirm Reject</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const KEY = 'sz_master_clean_v1';
+    const KEY = 'sz_master_clean_v2';
+    const LEGACY_KEYS = ['sz_master_tier0_v1', 'sz_master_clean_v1'];
+    LEGACY_KEYS.forEach(k => { try { localStorage.removeItem(k); } catch {} });
+
     const INIT = {
       lang: 'my',
       tab: 'queue',
       filter: 'all',
+      slaSort: false,
       locked: false,
-      revenue: 1420000,
-      profit: 284500,
-      notice: 'SafeZone VIP — Instant Delivery',
-      outOfStock: ['PUBG-8100'],
-      items: [
-        { id: 'ORD-901', type: 'Order', user: 'Ko Ko (MLBB)', detail: '86 Diamonds', amount: 18500, status: 'pending', esc: true },
-        { id: 'TOP-412', type: 'Top-Up', user: 'Su Su', detail: 'KPay Slip', amount: 50000, status: 'pending', esc: false },
-        { id: 'ORD-900', type: 'Order', user: 'Min Thu (PUBG)', detail: '660 UC', amount: 145000, status: 'approved', esc: false },
-        { id: 'TOP-409', type: 'Top-Up', user: 'Aung', detail: 'Duplicate Slip', amount: 20000, status: 'rejected', esc: false }
-      ],
+      revenue: 0,
+      profit: 0,
+      notice: '',
+      outOfStock: [],
+      items: [],
       admins: [
         { role: 'Admin 1 (P&L / Ops)', scope: 'Orders, Slips', payout: 'Scoped', suspended: false },
         { role: 'Admin 2 (Support)', scope: 'Chat, Notice', payout: 'Blocked', suspended: false }
       ],
-      wallets: [{ user: 'koko@safezone.app', delta: '+25,000 MMK' }],
-      audits: [{ id: 'AUD-101', time: 'Now', text: 'Master Tier 0 ready' }],
+      wallets: [],
+      audits: [{ id: 'AUD-001', time: 'Now', text: 'Clean reset initialized' }],
       lastUndo: null
     };
 
     let state = load();
+    let pendingRejectId = null;
 
     function load() {
       try {
@@ -284,7 +338,26 @@
     }
 
     function logAudit(text) {
-      state.audits.unshift({ id: 'AUD-' + Math.floor(200 + Math.random() * 799), time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), text });
+      state.audits.unshift({
+        id: 'AUD-' + Math.floor(100 + Math.random() * 899),
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        text
+      });
+    }
+
+    function getRiskFlags(item) {
+      const flags = [];
+      if (item.slip) {
+        const dupes = state.items.filter(x => x.id !== item.id && x.slip && x.slip.toLowerCase() === item.slip.toLowerCase());
+        if (dupes.length) flags.push('Duplicate Slip');
+      }
+      if (item.amount >= 100000) flags.push('High Amount');
+      if (item.newAccount && item.amount >= 50000) flags.push('New Acc Spike');
+      return flags;
+    }
+
+    function slaMinutes(createdAt) {
+      return Math.max(0, Math.floor((Date.now() - (createdAt || Date.now())) / 60000));
     }
 
     function openTab(tab) {
@@ -298,8 +371,8 @@
       state.lang = state.lang === 'my' ? 'en' : 'my';
       document.getElementById('langBtn').textContent = state.lang === 'my' ? 'EN' : 'MY';
       document.getElementById('subText').textContent = state.lang === 'my'
-        ? 'Admin 1 & Admin 2 ထက် ပိုမြင့်သော ထိန်းချုပ်မှု'
-        : 'Superior Tier 0 Control over Admin 1 & 2';
+        ? 'Clean Reset · Fraud, Reject Reason & SLA'
+        : 'Clean Reset · Fraud, Reject Reason & SLA';
       render();
     }
 
@@ -307,20 +380,87 @@
       state.locked = !state.locked;
       logAudit(`Lockdown ${state.locked ? 'ON' : 'OFF'}`);
       render();
-      showToast(state.locked ? 'Lockdown Enabled' : 'Lockdown Released');
     }
 
-    function decide(id, status) {
-      if (state.locked && status === 'approved') return showToast('Release lockdown first');
+    function toggleSlaSort() {
+      state.slaSort = !state.slaSort;
+      document.getElementById('slaBtn').textContent = state.slaSort ? 'SLA: Oldest First' : 'SLA: Newest';
+      render();
+    }
+
+    function openEntryModal() {
+      ['mUser', 'mDetail', 'mSlip', 'mAmt'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('mNewAcc').checked = false;
+      document.getElementById('entryModal').classList.add('open');
+    }
+
+    function closeModals() {
+      document.getElementById('entryModal').classList.remove('open');
+      document.getElementById('rejectModal').classList.remove('open');
+      pendingRejectId = null;
+    }
+
+    function addEntry() {
+      const type = document.getElementById('mType').value;
+      const user = document.getElementById('mUser').value.trim();
+      const detail = document.getElementById('mDetail').value.trim();
+      const slip = document.getElementById('mSlip').value.trim();
+      const amount = Math.abs(Number(document.getElementById('mAmt').value || 0));
+      const newAccount = document.getElementById('mNewAcc').checked;
+      if (!user || !amount) return showToast('User and amount required');
+
+      const id = (type === 'Order' ? 'ORD-' : 'TOP-') + Math.floor(1000 + Math.random() * 8999);
+      state.items.unshift({
+        id, type, user, detail: detail || '-', slip, amount, newAccount,
+        status: 'pending', rejectReason: '', createdAt: Date.now() - 8 * 60000
+      });
+      logAudit(`Created ${id} (${amount.toLocaleString()} MMK)`);
+      closeModals();
+      render();
+      showToast(`Added ${id}`);
+    }
+
+    function approveItem(id) {
+      if (state.locked) return showToast('Release lockdown first');
       const it = state.items.find(x => x.id === id);
       if (!it) return;
-      state.lastUndo = { id: it.id, prevStatus: it.status, prevEsc: it.esc, amount: it.amount };
-      it.status = status;
-      it.esc = false;
-      if (status === 'approved') state.profit += Math.round(it.amount * 0.15);
-      logAudit(`${status.toUpperCase()} ${id}`);
+      state.lastUndo = { id: it.id, prevStatus: it.status, prevReason: it.rejectReason, amount: it.amount };
+      it.status = 'approved';
+      it.rejectReason = '';
+      state.revenue += it.amount;
+      state.profit += Math.round(it.amount * 0.15);
+      logAudit(`APPROVED ${id}`);
       render();
-      showToast(`${id} → ${status}`, true);
+      showToast(`${id} approved`, true);
+    }
+
+    function openRejectModal(id) {
+      const it = state.items.find(x => x.id === id);
+      if (!it) return;
+      pendingRejectId = id;
+      document.getElementById('rejectTarget').textContent = `${it.id} · ${it.user} · ${it.amount.toLocaleString()} MMK`;
+      document.getElementById('rejectPreset').value = '';
+      document.getElementById('rejectReason').value = '';
+      document.getElementById('rejectModal').classList.add('open');
+    }
+
+    function syncRejectReason() {
+      const v = document.getElementById('rejectPreset').value;
+      if (v) document.getElementById('rejectReason').value = v;
+    }
+
+    function confirmReject() {
+      const reason = document.getElementById('rejectReason').value.trim();
+      if (!reason) return showToast('Reject reason is required');
+      const it = state.items.find(x => x.id === pendingRejectId);
+      if (!it) return;
+      state.lastUndo = { id: it.id, prevStatus: it.status, prevReason: it.rejectReason, amount: it.amount };
+      it.status = 'rejected';
+      it.rejectReason = reason;
+      logAudit(`REJECTED ${it.id} — ${reason}`);
+      closeModals();
+      render();
+      showToast(`${it.id} rejected`, true);
     }
 
     function undoLast() {
@@ -328,38 +468,33 @@
       if (!u) return;
       const it = state.items.find(x => x.id === u.id);
       if (it) {
-        if (it.status === 'approved') state.profit -= Math.round(u.amount * 0.15);
+        if (it.status === 'approved') {
+          state.revenue = Math.max(0, state.revenue - u.amount);
+          state.profit -= Math.round(u.amount * 0.15);
+        }
         it.status = u.prevStatus;
-        it.esc = u.prevEsc;
+        it.rejectReason = u.prevReason;
       }
       state.lastUndo = null;
       logAudit(`UNDO ${u.id}`);
       render();
-      showToast(`Reverted ${u.id}`);
     }
 
     function approveSafe() {
       if (state.locked) return showToast('Lockdown active');
-      let n = 0;
+      let count = 0;
       state.items.forEach(x => {
-        if (x.status === 'pending' && !x.esc) {
+        if (x.status === 'pending' && getRiskFlags(x).length === 0) {
           x.status = 'approved';
+          state.revenue += x.amount;
           state.profit += Math.round(x.amount * 0.15);
-          n++;
+          count++;
         }
       });
-      if (!n) return showToast('No safe pending items');
-      logAudit(`Approved ${n} safe items`);
+      if (!count) return showToast('No risk-free pending items');
+      logAudit(`Batch approved ${count} safe items`);
       render();
-      showToast(`Approved ${n} items`);
-    }
-
-    function addTestOrder() {
-      const id = 'ORD-' + Math.floor(910 + Math.random() * 89);
-      state.items.unshift({ id, type: 'Order', user: 'Demo User', detail: '250 Diamonds', amount: 45000, status: 'pending', esc: false });
-      logAudit(`Added ${id}`);
-      render();
-      showToast(`Added ${id}`);
+      showToast(`Approved ${count} safe items`);
     }
 
     function toggleAdminSuspend(i) {
@@ -377,8 +512,8 @@
     }
 
     function saveNotice() {
-      state.notice = document.getElementById('noticeInput').value.trim() || state.notice;
-      logAudit('Updated notice');
+      state.notice = document.getElementById('noticeInput').value.trim();
+      logAudit('Updated global notice');
       render();
       showToast('Notice saved');
     }
@@ -395,9 +530,9 @@
     }
 
     function adjWallet(sign) {
-      const user = document.getElementById('wUser').value.trim() || 'user@safezone.app';
+      const user = document.getElementById('wUser').value.trim();
       const amt = Math.abs(Number(document.getElementById('wAmt').value || 0));
-      if (!amt) return;
+      if (!user || !amt) return showToast('User and amount required');
       const delta = `${sign > 0 ? '+' : '-'}${amt.toLocaleString()} MMK`;
       state.wallets.unshift({ user, delta });
       logAudit(`Wallet ${delta} (${user})`);
@@ -409,9 +544,8 @@
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = 'safezone-master.json'; a.click();
+      a.href = url; a.download = 'safezone-master-clean.json'; a.click();
       URL.revokeObjectURL(url);
-      showToast('Backup downloaded');
     }
 
     function importJson(ev) {
@@ -429,11 +563,11 @@
       r.readAsText(f);
     }
 
-    function resetAll() {
+    function hardReset() {
       localStorage.removeItem(KEY);
       state = structuredClone(INIT);
       render();
-      showToast('Reset complete');
+      showToast('Clean reset complete');
     }
 
     function renderPills() {
@@ -448,39 +582,48 @@
       `).join('');
     }
 
-    function renderQueue() {
-      renderPills();
-      const q = (document.getElementById('qSearch').value || '').trim().toLowerCase();
-      const list = state.items.filter(x => (state.filter === 'all' || x.status === state.filter) && (!q || `${x.id} ${x.user} ${x.detail}`.toLowerCase().includes(q)));
-      document.getElementById('queueList').innerHTML = list.length ? list.map(x => `
-        <div class="row ${x.status}">
-          <div>
-            <b>${x.id}</b> · ${x.type} · <span style="color:var(--muted)">${x.user}</span>
-            <div style="font-size:12px;color:var(--muted)">${x.detail} · <b>${x.amount.toLocaleString()} MMK</b></div>
-          </div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-            ${x.esc ? '<span class="tag rejected">ESC</span>' : ''}
-            <span class="tag ${x.status}">${x.status}</span>
-            ${x.status === 'pending' ? `
-              <button class="ok" onclick="decide('${x.id}','approved')">Approve</button>
-              <button class="bad" onclick="decide('${x.id}','rejected')">Reject</button>
-            ` : ''}
-          </div>
-        </div>
-      `).join('') : '<p style="color:var(--muted);font-size:12px">No items.</p>';
-    }
-
     function render() {
       save();
       document.getElementById('lockBar').classList.toggle('on', state.locked);
       document.getElementById('lockBtn').textContent = state.locked ? 'Lock: ON' : 'Lock: OFF';
       document.getElementById('kRev').textContent = state.revenue.toLocaleString();
-      document.getElementById('kPro').textContent = '+' + state.profit.toLocaleString();
+      document.getElementById('kPro').textContent = state.profit.toLocaleString();
       document.getElementById('kPen').textContent = state.items.filter(x => x.status === 'pending').length;
-      document.getElementById('kEsc').textContent = state.items.filter(x => x.esc).length;
+      document.getElementById('kRisk').textContent = state.items.filter(x => getRiskFlags(x).length > 0).length;
       document.getElementById('noticeInput').value = state.notice;
 
-      renderQueue();
+      renderPills();
+
+      const q = (document.getElementById('qSearch').value || '').trim().toLowerCase();
+      let list = state.items.filter(x => {
+        const okF = state.filter === 'all' || x.status === state.filter;
+        const okQ = !q || `${x.id} ${x.user} ${x.detail} ${x.slip || ''}`.toLowerCase().includes(q);
+        return okF && okQ;
+      });
+      if (state.slaSort) list = [...list].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+      document.getElementById('queueList').innerHTML = list.length ? list.map(x => {
+        const flags = getRiskFlags(x);
+        const mins = slaMinutes(x.createdAt);
+        return `
+          <div class="row ${x.status} ${flags.length ? 'risky' : ''}">
+            <div>
+              <b>${x.id}</b> · ${x.type} · <span style="color:var(--muted)">${x.user}</span>
+              <div style="font-size:12px;color:var(--muted)">${x.detail} · <b>${x.amount.toLocaleString()} MMK</b>${x.slip ? ` · Slip: <code>${x.slip}</code>` : ''}</div>
+              ${x.rejectReason ? `<div style="font-size:11.5px;color:var(--bad);margin-top:3px">Reason: ${x.rejectReason}</div>` : ''}
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              ${x.status === 'pending' ? `<span class="tag ${mins >= 15 ? 'sla-warn' : 'pending'}">SLA ${mins}m</span>` : ''}
+              ${flags.map(f => `<span class="tag rejected">${f}</span>`).join('')}
+              <span class="tag ${x.status}">${x.status}</span>
+              ${x.status === 'pending' ? `
+                <button class="ok" onclick="approveItem('${x.id}')">Approve</button>
+                <button class="bad" onclick="openRejectModal('${x.id}')">Reject</button>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('') : '<p style="color:var(--muted);font-size:12px">No entries yet. Use + Entry to add real orders or top-ups.</p>';
 
       document.getElementById('adminBody').innerHTML = state.admins.map((a, i) => `
         <tr>
@@ -495,8 +638,8 @@
         </tr>
       `).join('');
 
-      document.getElementById('stockList').innerHTML = state.outOfStock.map(c => `<span class="tag rejected">${c}</span>`).join('') || '<span style="color:var(--muted);font-size:12px">All in stock</span>';
-      document.getElementById('walletList').innerHTML = state.wallets.map(w => `<div class="row"><b>${w.user}</b><span class="tag approved">${w.delta}</span></div>`).join('');
+      document.getElementById('stockList').innerHTML = state.outOfStock.map(c => `<span class="tag rejected">${c}</span>`).join('') || '<span style="color:var(--muted);font-size:12px">No out-of-stock flags</span>';
+      document.getElementById('walletList').innerHTML = state.wallets.length ? state.wallets.map(w => `<div class="row"><b>${w.user}</b><span class="tag approved">${w.delta}</span></div>`).join('') : '';
       document.getElementById('auditList').innerHTML = state.audits.map(a => `<div class="row"><div><b>${a.id}</b> · ${a.text}</div><span style="color:var(--muted);font-size:11px">${a.time}</span></div>`).join('');
     }
 
