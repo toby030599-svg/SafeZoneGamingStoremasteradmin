@@ -1,397 +1,312 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Master Admin — Control Plane</title>
+  <title>Master Admin — Tier 0 Global Control Plane</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            obsidian: '#0B0F19',
-            panel: '#111827',
-            surface: '#161F30',
-            borderSubtle: '#233044',
-            accent: '#38BDF8',
-            accentGold: '#F59E0B',
-            emeraldSoft: '#10B981',
-            roseSoft: '#F43F5E'
-          }
-        }
-      }
-    };
-  </script>
   <style>
-    body {
-      background-color: #0B0F19;
-      color: #E5E7EB;
-      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    * { box-sizing: border-box; }
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: #070b14;
+      color: #e5e7eb;
     }
-    .glass-card {
-      background: linear-gradient(180deg, rgba(22, 31, 48, 0.92) 0%, rgba(17, 24, 39, 0.96) 100%);
-      border: 1px solid #233044;
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.14);
     }
   </style>
 </head>
-<body class="min-h-screen flex">
-  <!-- Sidebar -->
-  <aside class="w-72 bg-panel border-r border-borderSubtle flex flex-col justify-between shrink-0">
-    <div>
-      <div class="p-6 border-b border-borderSubtle flex items-center gap-3">
-        <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-amber-400 to-sky-400 flex items-center justify-center text-slate-950 font-black text-lg shadow-lg shadow-sky-500/10">
-          M
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-white tracking-tight">Master Admin</span>
-            <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">Tier 0</span>
-          </div>
-          <p class="text-xs text-slate-400">Global Control Plane</p>
-        </div>
-      </div>
+<body class="min-h-screen antialiased">
+  <!-- Mobile Drawer Backdrop -->
+  <div id="drawerBackdrop" class="fixed inset-0 z-30 hidden bg-black/70 md:hidden" onclick="toggleDrawer(false)"></div>
 
-      <nav class="p-4 space-y-1 text-sm">
-        <div class="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Command</div>
-        <button data-tab="overview" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium">
-          <span>Executive Overview</span>
-          <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
-        </button>
-        <button data-tab="rbac" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-300 hover:bg-surface transition">
-          <span>Admin Tiers & RBAC</span>
-          <span class="text-xs text-slate-400">3 Roles</span>
-        </button>
-        <button data-tab="audit" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-300 hover:bg-surface transition">
-          <span>Immutable Audit Log</span>
-          <span class="text-xs px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300">Live</span>
-        </button>
-
-        <div class="pt-4 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Governance</div>
-        <button data-tab="policies" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-300 hover:bg-surface transition">
-          <span>Security & Approvals</span>
-          <span class="text-xs px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">2 Pending</span>
-        </button>
-      </nav>
-    </div>
-
-    <div class="p-4 border-t border-borderSubtle">
-      <div class="p-3 rounded-xl bg-surface border border-borderSubtle">
-        <div class="flex items-center justify-between text-xs mb-1">
-          <span class="text-slate-400">Session Guard</span>
-          <span class="text-emerald-400 font-medium">Hardware MFA</span>
-        </div>
-        <div class="text-xs text-slate-300 font-mono">root@master.internal</div>
-        <button id="emergencyLockBtn" class="mt-3 w-full py-2 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">
-          Toggle System Lockdown
-        </button>
-      </div>
-    </div>
-  </aside>
-
-  <!-- Main Workspace -->
-  <main class="flex-1 flex flex-col min-w-0">
-    <!-- Top Bar -->
-    <header class="h-16 px-8 border-b border-borderSubtle bg-panel/70 backdrop-blur flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <h1 id="pageTitle" class="text-lg font-semibold text-white">Executive Overview</h1>
-        <span id="lockBadge" class="hidden text-xs px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-medium">
-          LOCKDOWN ACTIVE
-        </span>
-      </div>
-
-      <div class="flex items-center gap-3">
-        <div class="relative">
-          <input id="globalSearch" type="text" placeholder="Search admins, policies, audit IDs..." class="w-72 bg-surface border border-borderSubtle rounded-lg px-3.5 py-1.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400" />
-        </div>
-        <select id="envSelect" class="bg-surface border border-borderSubtle rounded-lg px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-sky-400">
-          <option value="prod">Production (Global)</option>
-          <option value="staging">Staging Cluster</option>
-        </select>
-      </div>
-    </header>
-
-    <!-- Content Area -->
-    <div class="p-8 space-y-6 overflow-y-auto">
-      <!-- KPI Row -->
-      <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-        <div class="glass-card rounded-2xl p-5">
-          <div class="text-xs text-slate-400 uppercase tracking-wider">Global SLA Health</div>
-          <div class="mt-2 flex items-end justify-between">
-            <span class="text-3xl font-bold text-white">99.98%</span>
-            <span class="text-xs text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">+0.02%</span>
-          </div>
-          <p class="mt-2 text-xs text-slate-400">All 4 regions nominal</p>
-        </div>
-
-        <div class="glass-card rounded-2xl p-5">
-          <div class="text-xs text-slate-400 uppercase tracking-wider">Delegated Admins</div>
-          <div class="mt-2 flex items-end justify-between">
-            <span class="text-3xl font-bold text-white">18</span>
-            <span class="text-xs text-sky-300 bg-sky-500/10 px-2 py-0.5 rounded-full">Tier 1 & 2</span>
-          </div>
-          <p class="mt-2 text-xs text-slate-400">Scoped permissions enforced</p>
-        </div>
-
-        <div class="glass-card rounded-2xl p-5">
-          <div class="text-xs text-slate-400 uppercase tracking-wider">Pending Escalations</div>
-          <div class="mt-2 flex items-end justify-between">
-            <span id="pendingCount" class="text-3xl font-bold text-amber-300">2</span>
-            <span class="text-xs text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full">2-Man Rule</span>
-          </div>
-          <p class="mt-2 text-xs text-slate-400">Requires Master sign-off</p>
-        </div>
-
-        <div class="glass-card rounded-2xl p-5">
-          <div class="text-xs text-slate-400 uppercase tracking-wider">Blocked Anomalies</div>
-          <div class="mt-2 flex items-end justify-between">
-            <span class="text-3xl font-bold text-white">142</span>
-            <span class="text-xs text-rose-300 bg-rose-500/10 px-2 py-0.5 rounded-full">24h</span>
-          </div>
-          <p class="mt-2 text-xs text-slate-400">Auto-quarantined by WAF</p>
-        </div>
-      </section>
-
-      <!-- Tab: Overview -->
-      <section id="tab-overview" class="tab-panel grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div class="xl:col-span-2 glass-card rounded-2xl p-6">
-          <div class="flex items-center justify-between mb-4">
-            <div>
-              <h2 class="text-base font-semibold text-white">Authority Matrix (Master vs Admin 1 & Admin 2)</h2>
-              <p class="text-xs text-slate-400">Clear separation of duties prevents privilege creep</p>
+  <div class="flex min-h-screen w-full max-w-full overflow-x-hidden">
+    <!-- Sidebar -->
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] -translate-x-full flex-col border-r border-slate-800 bg-[#0b1120] transition-transform duration-200 md:static md:w-72 md:shrink-0 md:translate-x-0">
+      <div class="flex items-center justify-between border-b border-slate-800 px-4 py-4">
+        <div class="flex min-w-0 items-center gap-3">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-500/20 font-bold text-sky-400">M</div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <span class="truncate text-sm font-semibold text-white">Master Admin</span>
+              <span class="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">TIER 0</span>
             </div>
-            <span class="text-xs px-2.5 py-1 rounded-md bg-surface border border-borderSubtle text-slate-300">Zero-Trust</span>
+            <p class="truncate text-xs text-slate-400">Global Control Plane</p>
+          </div>
+        </div>
+        <button type="button" class="rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white md:hidden" onclick="toggleDrawer(false)" aria-label="Close menu">✕</button>
+      </div>
+
+      <nav class="flex-1 space-y-6 overflow-y-auto px-3 py-4 text-sm">
+        <div>
+          <p class="mb-2 px-3 text-[11px] font-semibold tracking-wider text-slate-500">COMMAND</p>
+          <div class="space-y-1">
+            <button type="button" data-view="overview" class="nav-btn flex w-full items-center justify-between rounded-lg bg-sky-500/15 px-3 py-2 text-left text-sky-300">
+              <span>Executive Overview</span>
+              <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+            </button>
+            <button type="button" data-view="rbac" class="nav-btn flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-slate-300 hover:bg-slate-800/70">
+              <span>Admin Tiers &amp; RBAC</span>
+              <span class="text-xs text-slate-400">3 Roles</span>
+            </button>
+            <button type="button" data-view="audit" class="nav-btn flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-slate-300 hover:bg-slate-800/70">
+              <span>Immutable Audit Log</span>
+              <span class="rounded bg-rose-500/15 px-1.5 py-0.5 text-[11px] text-rose-300">Live</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <p class="mb-2 px-3 text-[11px] font-semibold tracking-wider text-slate-500">GOVERNANCE</p>
+          <div class="space-y-1">
+            <button type="button" data-view="approvals" class="nav-btn flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-slate-300 hover:bg-slate-800/70">
+              <span>Security &amp; Approvals</span>
+              <span id="pendingNavBadge" class="rounded bg-amber-500/15 px-2 py-0.5 text-[11px] text-amber-300">2 Pending</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <div class="border-t border-slate-800 p-4">
+        <button id="lockdownBtn" type="button" onclick="toggleLockdown()" class="w-full rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25">
+          Emergency Lockdown: OFF
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 border-b border-slate-800 bg-[#080d18]/95 px-4 py-3 backdrop-blur">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div class="flex min-w-0 items-center gap-3">
+            <button type="button" class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800 md:hidden" onclick="toggleDrawer(true)" aria-label="Open menu">☰</button>
+            <div class="min-w-0">
+              <h1 id="pageTitle" class="truncate text-base font-semibold text-white sm:text-lg">Executive Overview</h1>
+              <p id="lockdownBanner" class="hidden text-xs text-rose-300">EMERGENCY LOCKDOWN ACTIVE — Non-Tier-0 mutations frozen</p>
+            </div>
+          </div>
+
+          <div class="flex w-full flex-col gap-2 sm:flex-row sm:items-center lg:w-auto">
+            <input id="searchInput" type="search" placeholder="Search admins, policies, audit IDs..." class="w-full min-w-0 rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none sm:w-64" />
+            <div class="flex items-center gap-2">
+              <select id="envSelect" class="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-200 focus:border-sky-500 focus:outline-none sm:flex-none">
+                <option value="prod-global">Production (Global)</option>
+                <option value="ap-south">AP-South Cluster</option>
+                <option value="eu-central">EU-Central Cluster</option>
+              </select>
+              <button type="button" onclick="exportAuditCsv()" class="shrink-0 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-700">Export CSV</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
+        <!-- KPI Grid -->
+        <section class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div class="glass-panel min-w-0 rounded-xl p-4">
+            <p class="text-[11px] font-semibold tracking-wider text-slate-400">GLOBAL SLA HEALTH</p>
+            <p class="mt-2 text-3xl font-bold text-white">99.98%</p>
+            <p class="mt-1 break-words text-xs text-slate-400">All 4 regions nominal</p>
+          </div>
+          <div class="glass-panel min-w-0 rounded-xl p-4">
+            <p class="text-[11px] font-semibold tracking-wider text-slate-400">DELEGATED ADMINS</p>
+            <p class="mt-2 text-3xl font-bold text-white">18</p>
+            <p class="mt-1 break-words text-xs text-slate-400">Scoped permissions enforced</p>
+          </div>
+          <div class="glass-panel min-w-0 rounded-xl p-4">
+            <p class="text-[11px] font-semibold tracking-wider text-slate-400">PENDING ESCALATIONS</p>
+            <p id="pendingCount" class="mt-2 text-3xl font-bold text-amber-300">2</p>
+            <p class="mt-1 break-words text-xs text-slate-400">Requires Master sign-off</p>
+          </div>
+          <div class="glass-panel min-w-0 rounded-xl p-4">
+            <p class="text-[11px] font-semibold tracking-wider text-slate-400">BLOCKED ANOMALIES</p>
+            <p class="mt-2 text-3xl font-bold text-emerald-300">142</p>
+            <p class="mt-1 break-words text-xs text-slate-400">Auto-quarantined by WAF</p>
+          </div>
+        </section>
+
+        <!-- Authority Matrix -->
+        <section class="glass-panel min-w-0 rounded-xl p-4 sm:p-5">
+          <div class="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+            <h2 class="text-base font-semibold text-white">Authority Matrix (Master vs Admin 1 &amp; Admin 2)</h2>
+            <span class="text-xs text-slate-400">Clear separation of duties prevents privilege creep</span>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left">
+            <table class="w-full min-w-[540px] text-left text-sm">
               <thead>
-                <tr class="border-b border-borderSubtle text-slate-400 text-xs uppercase">
-                  <th class="py-3 pr-4">Capability</th>
-                  <th class="py-3 px-4 text-amber-300">Master Admin</th>
-                  <th class="py-3 px-4 text-sky-300">Admin 1 (Ops)</th>
-                  <th class="py-3 pl-4 text-slate-300">Admin 2 (Support)</th>
+                <tr class="border-b border-slate-800 text-xs uppercase text-slate-400">
+                  <th class="py-2.5 pr-4">Capability</th>
+                  <th class="px-3 py-2.5">Master (Tier 0)</th>
+                  <th class="px-3 py-2.5">Admin 1 (Tier 1)</th>
+                  <th class="py-2.5 pl-3">Admin 2 (Tier 2)</th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-borderSubtle/60">
+              <tbody class="divide-y divide-slate-800/80 text-slate-200">
                 <tr>
-                  <td class="py-3 pr-4 font-medium text-white">Role & Policy Creation</td>
-                  <td class="py-3 px-4 text-emerald-400">Full + Override</td>
-                  <td class="py-3 px-4 text-slate-500">Denied</td>
-                  <td class="py-3 pl-4 text-slate-500">Denied</td>
+                  <td class="py-2.5 pr-4">Global Policy &amp; Lockdown</td>
+                  <td class="px-3 py-2.5 text-emerald-300">Full Write</td>
+                  <td class="px-3 py-2.5 text-slate-400">Read Only</td>
+                  <td class="px-3 py-2.5 text-slate-500">None</td>
                 </tr>
                 <tr>
-                  <td class="py-3 pr-4 font-medium text-white">Billing & Payouts</td>
-                  <td class="py-3 px-4 text-emerald-400">Approve & Export</td>
-                  <td class="py-3 px-4 text-amber-300">Read Only</td>
-                  <td class="py-3 pl-4 text-slate-500">Denied</td>
+                  <td class="py-2.5 pr-4">Role Delegation</td>
+                  <td class="px-3 py-2.5 text-emerald-300">Approve / Revoke</td>
+                  <td class="px-3 py-2.5 text-amber-300">Request Only</td>
+                  <td class="px-3 py-2.5 text-slate-500">None</td>
                 </tr>
                 <tr>
-                  <td class="py-3 pr-4 font-medium text-white">User Account Actions</td>
-                  <td class="py-3 px-4 text-emerald-400">Delete / Purge</td>
-                  <td class="py-3 px-4 text-sky-300">Suspend / Restore</td>
-                  <td class="py-3 pl-4 text-slate-300">Reset MFA / Note</td>
-                </tr>
-                <tr>
-                  <td class="py-3 pr-4 font-medium text-white">Audit Log Integrity</td>
-                  <td class="py-3 px-4 text-emerald-400">Verify & Archive</td>
-                  <td class="py-3 px-4 text-sky-300">Filtered View</td>
-                  <td class="py-3 pl-4 text-slate-500">Denied</td>
+                  <td class="py-2.5 pr-4">Audit Log Export</td>
+                  <td class="px-3 py-2.5 text-emerald-300">Signed CSV/JSON</td>
+                  <td class="px-3 py-2.5 text-slate-300">Scoped View</td>
+                  <td class="px-3 py-2.5 text-slate-400">Masked View</td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </div>
+        </section>
 
-        <div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
-          <div>
-            <h2 class="text-base font-semibold text-white">Approval Queue</h2>
-            <p class="text-xs text-slate-400 mb-4">High-impact actions from Admin 1 & 2</p>
-            <div id="approvalList" class="space-y-3">
-              <div class="approval-item p-3.5 rounded-xl bg-surface border border-borderSubtle" data-id="REQ-904">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-mono text-sky-300">REQ-904</span>
-                  <span class="text-amber-300">Admin 1</span>
-                </div>
-                <p class="text-sm text-white font-medium mt-1">Bulk API Rate Limit Increase</p>
-                <p class="text-xs text-slate-400 mt-0.5">Tenant: Acme Enterprise</p>
-                <div class="mt-3 flex gap-2">
-                  <button class="approve-btn flex-1 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30">Approve</button>
-                  <button class="reject-btn flex-1 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">Reject</button>
-                </div>
-              </div>
+        <!-- Approvals & Audit Log -->
+        <section class="grid grid-cols-1 gap-6 xl:grid-cols-2">
+          <div class="glass-panel min-w-0 rounded-xl p-4 sm:p-5">
+            <h2 class="mb-3 text-base font-semibold text-white">Escalation Approval Queue</h2>
+            <div id="approvalList" class="space-y-3"></div>
+          </div>
 
-              <div class="approval-item p-3.5 rounded-xl bg-surface border border-borderSubtle" data-id="REQ-908">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-mono text-sky-300">REQ-908</span>
-                  <span class="text-slate-300">Admin 2</span>
-                </div>
-                <p class="text-sm text-white font-medium mt-1">Export Masked Audit Bundle</p>
-                <p class="text-xs text-slate-400 mt-0.5">Compliance Window: 30d</p>
-                <div class="mt-3 flex gap-2">
-                  <button class="approve-btn flex-1 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30">Approve</button>
-                  <button class="reject-btn flex-1 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">Reject</button>
-                </div>
-              </div>
-            </div>
+          <div class="glass-panel min-w-0 rounded-xl p-4 sm:p-5">
+            <h2 class="mb-3 text-base font-semibold text-white">Recent Immutable Audit Events</h2>
+            <div id="auditList" class="space-y-2.5 text-xs"></div>
           </div>
-          <div id="approvalFeedback" class="mt-4 text-xs text-slate-400"></div>
-        </div>
-      </section>
-
-      <!-- Tab: RBAC -->
-      <section id="tab-rbac" class="tab-panel hidden glass-card rounded-2xl p-6">
-        <h2 class="text-base font-semibold text-white mb-1">Admin Tiers & Scoped Delegation</h2>
-        <p class="text-xs text-slate-400 mb-5">Master Admin assigns time-boxed permissions without sharing root credentials.</p>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="p-4 rounded-xl bg-surface border border-amber-500/40">
-            <div class="text-xs font-semibold text-amber-300 uppercase">Tier 0 • Master Admin</div>
-            <div class="text-lg font-bold text-white mt-1">Global Governance</div>
-            <ul class="mt-3 space-y-1.5 text-xs text-slate-300">
-              <li>• Policy & RBAC lifecycle</li>
-              <li>• Emergency lockdown & keys</li>
-              <li>• Dual-control approvals</li>
-            </ul>
-          </div>
-          <div class="p-4 rounded-xl bg-surface border border-sky-500/30">
-            <div class="text-xs font-semibold text-sky-300 uppercase">Tier 1 • Admin 1</div>
-            <div class="text-lg font-bold text-white mt-1">Operations & Tenants</div>
-            <ul class="mt-3 space-y-1.5 text-xs text-slate-300">
-              <li>• Account suspension & routing</li>
-              <li>• Incident playbooks</li>
-              <li>• No root or billing export</li>
-            </ul>
-          </div>
-          <div class="p-4 rounded-xl bg-surface border border-borderSubtle">
-            <div class="text-xs font-semibold text-slate-300 uppercase">Tier 2 • Admin 2</div>
-            <div class="text-lg font-bold text-white mt-1">Support & Triage</div>
-            <ul class="mt-3 space-y-1.5 text-xs text-slate-300">
-              <li>• Ticket context & MFA resets</li>
-              <li>• Read-only status checks</li>
-              <li>• No destructive actions</li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <!-- Tab: Audit -->
-      <section id="tab-audit" class="tab-panel hidden glass-card rounded-2xl p-6">
-        <div class="flex items-center justify-between mb-4">
-          <div>
-            <h2 class="text-base font-semibold text-white">Immutable Audit Stream</h2>
-            <p class="text-xs text-slate-400">Hash-chained events across all admin tiers</p>
-          </div>
-          <button id="exportAuditBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25">
-            Download JSON Snapshot
-          </button>
-        </div>
-        <div id="auditRows" class="space-y-2 text-xs font-mono">
-          <div class="p-3 rounded-lg bg-surface border border-borderSubtle flex justify-between">
-            <span class="text-emerald-400">[VERIFIED]</span>
-            <span class="text-slate-200">admin1.ops rotated webhook secret for tenant_44</span>
-            <span class="text-slate-500">2m ago</span>
-          </div>
-          <div class="p-3 rounded-lg bg-surface border border-borderSubtle flex justify-between">
-            <span class="text-sky-400">[POLICY]</span>
-            <span class="text-slate-200">master.root enforced MFA step-up on payout export</span>
-            <span class="text-slate-500">19m ago</span>
-          </div>
-          <div class="p-3 rounded-lg bg-surface border border-borderSubtle flex justify-between">
-            <span class="text-amber-400">[GUARD]</span>
-            <span class="text-slate-200">admin2.support blocked from deleting org_901</span>
-            <span class="text-slate-500">1h ago</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- Tab: Policies -->
-      <section id="tab-policies" class="tab-panel hidden glass-card rounded-2xl p-6 space-y-4">
-        <h2 class="text-base font-semibold text-white">Security & Escalation Policies</h2>
-        <label class="flex items-center justify-between p-4 rounded-xl bg-surface border border-borderSubtle cursor-pointer">
-          <div>
-            <div class="text-sm font-medium text-white">Dual-Control for Destructive Actions</div>
-            <div class="text-xs text-slate-400">Require Master Admin co-signature for tenant purges</div>
-          </div>
-          <input type="checkbox" checked class="h-4 w-4 accent-sky-400" />
-        </label>
-        <label class="flex items-center justify-between p-4 rounded-xl bg-surface border border-borderSubtle cursor-pointer">
-          <div>
-            <div class="text-sm font-medium text-white">Time-Boxed Admin 1 Elevations</div>
-            <div class="text-xs text-slate-400">Auto-revoke elevated scopes after 60 minutes</div>
-          </div>
-          <input type="checkbox" checked class="h-4 w-4 accent-sky-400" />
-        </label>
-      </section>
+        </section>
+      </main>
     </div>
-  </main>
+  </div>
 
   <script>
-    const navBtns = document.querySelectorAll('.nav-btn');
-    const panels = document.querySelectorAll('.tab-panel');
-    const pageTitle = document.getElementById('pageTitle');
-    const titles = {
-      overview: 'Executive Overview',
-      rbac: 'Admin Tiers & RBAC',
-      audit: 'Immutable Audit Log',
-      policies: 'Security & Approvals'
-    };
+    const approvals = [
+      { id: 'ESC-904', title: 'Elevate Admin 1 → Regional Policy Scope', actor: 'ops-lead-sg', status: 'Pending' },
+      { id: 'ESC-905', title: 'Rotate HSM Root Signing Key (Staging)', actor: 'sec-bot', status: 'Pending' }
+    ];
 
-    navBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const tab = btn.dataset.tab;
-        navBtns.forEach(b => b.className = 'nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-300 hover:bg-surface transition');
-        btn.className = 'nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium';
-        panels.forEach(p => p.classList.add('hidden'));
-        document.getElementById('tab-' + tab).classList.remove('hidden');
-        pageTitle.textContent = titles[tab];
+    const audits = [
+      { id: 'AUD-4410', time: '15:24 UTC', text: 'WAF quarantined 142 anomalous token bursts (AP-South)' },
+      { id: 'AUD-4409', time: '14:51 UTC', text: 'Admin 2 session expired automatically after idle TTL' },
+      { id: 'AUD-4408', time: '13:18 UTC', text: 'Master Admin verified SLA baseline across 4 regions' }
+    ];
+
+    let lockdown = false;
+
+    function toggleDrawer(open) {
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('drawerBackdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function toggleLockdown() {
+      lockdown = !lockdown;
+      const btn = document.getElementById('lockdownBtn');
+      const banner = document.getElementById('lockdownBanner');
+      btn.textContent = lockdown ? 'Emergency Lockdown: ON' : 'Emergency Lockdown: OFF';
+      banner.classList.toggle('hidden', !lockdown);
+      audits.unshift({
+        id: 'AUD-' + Math.floor(4411 + Math.random() * 500),
+        time: 'Just now',
+        text: `Master Admin toggled Emergency Lockdown → ${lockdown ? 'ENABLED' : 'DISABLED'}`
       });
-    });
+      renderAudits();
+    }
 
-    const lockBtn = document.getElementById('emergencyLockBtn');
-    const lockBadge = document.getElementById('lockBadge');
-    let locked = false;
-    lockBtn.addEventListener('click', () => {
-      locked = !locked;
-      lockBadge.classList.toggle('hidden', !locked);
-      lockBtn.textContent = locked ? 'Release System Lockdown' : 'Toggle System Lockdown';
-    });
-
-    const pendingCount = document.getElementById('pendingCount');
-    const approvalFeedback = document.getElementById('approvalFeedback');
-    document.querySelectorAll('.approval-item').forEach(item => {
-      const id = item.dataset.id;
-      const updateCount = () => {
-        const remaining = document.querySelectorAll('.approval-item').length;
-        pendingCount.textContent = String(remaining);
-      };
-      item.querySelector('.approve-btn').addEventListener('click', () => {
-        item.remove();
-        updateCount();
-        approvalFeedback.textContent = `Approved ${id} and logged to immutable audit trail.`;
+    function resolveApproval(id, decision) {
+      const item = approvals.find(a => a.id === id);
+      if (!item) return;
+      item.status = decision;
+      audits.unshift({
+        id: 'AUD-' + Math.floor(4411 + Math.random() * 500),
+        time: 'Just now',
+        text: `${decision} ${item.id} (${item.title})`
       });
-      item.querySelector('.reject-btn').addEventListener('click', () => {
-        item.remove();
-        updateCount();
-        approvalFeedback.textContent = `Rejected ${id} and notified requesting admin.`;
-      });
-    });
+      renderApprovals();
+      renderAudits();
+    }
 
-    document.getElementById('exportAuditBtn').addEventListener('click', () => {
-      const rows = [...document.querySelectorAll('#auditRows > div')].map(r => r.innerText.trim());
-      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), rows }, null, 2)], { type: 'application/json' });
+    function renderApprovals() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const container = document.getElementById('approvalList');
+      const filtered = approvals.filter(a => !q || `${a.id} ${a.title} ${a.actor}`.toLowerCase().includes(q));
+
+      const pendingCount = approvals.filter(a => a.status === 'Pending').length;
+      document.getElementById('pendingCount').textContent = String(pendingCount);
+      document.getElementById('pendingNavBadge').textContent = `${pendingCount} Pending`;
+
+      container.innerHTML = filtered.length
+        ? filtered.map(a => `
+            <div class="rounded-lg border border-slate-800 bg-slate-900/70 p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-mono text-xs text-sky-300">${a.id}</span>
+                <span class="rounded px-2 py-0.5 text-[11px] ${a.status === 'Pending' ? 'bg-amber-500/15 text-amber-300' : 'bg-emerald-500/15 text-emerald-300'}">${a.status}</span>
+              </div>
+              <p class="mt-1.5 text-sm font-medium text-white">${a.title}</p>
+              <p class="text-xs text-slate-400">Requested by ${a.actor}</p>
+              ${a.status === 'Pending' ? `
+                <div class="mt-3 flex gap-2">
+                  <button type="button" onclick="resolveApproval('${a.id}', 'Approved')" class="rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500">Approve</button>
+                  <button type="button" onclick="resolveApproval('${a.id}', 'Rejected')" class="rounded bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700">Reject</button>
+                </div>` : ''}
+            </div>
+          `).join('')
+        : '<p class="text-xs text-slate-400">No matching escalations.</p>';
+    }
+
+    function renderAudits() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const container = document.getElementById('auditList');
+      const filtered = audits.filter(e => !q || `${e.id} ${e.text}`.toLowerCase().includes(q));
+      container.innerHTML = filtered.map(e => `
+        <div class="flex flex-col gap-1 rounded-lg border border-slate-800/80 bg-slate-900/60 p-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div class="min-w-0">
+            <span class="font-mono text-slate-400">${e.id}</span>
+            <span class="ml-2 break-words text-slate-200">${e.text}</span>
+          </div>
+          <span class="shrink-0 text-slate-500">${e.time}</span>
+        </div>
+      `).join('');
+    }
+
+    function exportAuditCsv() {
+      const rows = [['ID', 'Time', 'Event'], ...audits.map(a => [a.id, a.time, a.text])];
+      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'master-audit-snapshot.json';
-      a.click();
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'master-admin-audit.csv';
+      link.click();
       URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('searchInput').addEventListener('input', () => {
+      renderApprovals();
+      renderAudits();
     });
 
-    document.getElementById('globalSearch').addEventListener('input', (e) => {
-      const q = e.target.value.toLowerCase();
-      document.querySelectorAll('#auditRows > div, .approval-item').forEach(el => {
-        el.style.display = el.innerText.toLowerCase().includes(q) ? '' : 'none';
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('pageTitle').textContent = btn.querySelector('span').textContent;
+        toggleDrawer(false);
       });
     });
+
+    renderApprovals();
+    renderAudits();
   </script>
 </body>
 </html>
