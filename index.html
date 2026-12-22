@@ -2,127 +2,356 @@
 <html lang="my">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SafeZone Master Admin</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>SafeZone Master Admin — Tier 0 Command</title>
   <style>
     :root {
-      --bg: #0b1020;
-      --panel: #131b31;
-      --panel-2: #1a2542;
-      --text: #eef2ff;
-      --muted: #9aa7c7;
-      --accent: #38bdf8;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --bad: #ef4444;
-      --border: rgba(255,255,255,.1);
+      --bg-0: #090713;
+      --bg-1: #130e26;
+      --card: rgba(24, 18, 48, 0.9);
+      --card-2: rgba(34, 25, 68, 0.95);
+      --line: rgba(129, 140, 248, 0.28);
+      --line-strong: rgba(165, 180, 252, 0.55);
+      --text: #f5f3ff;
+      --muted: #a5a0c4;
+      --indigo: #6366f1;
+      --violet: #a855f7;
+      --gold: #fbbf24;
+      --emerald: #34d399;
+      --rose: #fb7185;
     }
+
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
+      max-width: 100%;
+      overflow-x: hidden;
+      background: radial-gradient(circle at 50% -10%, #271852 0%, var(--bg-0) 68%);
       color: var(--text);
-      padding-bottom: 76px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
     }
-    .wrap { max-width: 980px; margin: 0 auto; padding: 14px; }
-    .topbar {
-      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
-      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px;
-      position: sticky; top: 10px; z-index: 20;
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 14px;
+      min-width: 0;
     }
-    .brand { font-weight: 700; font-size: 16px; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    button, input, select, textarea {
-      font: inherit; color: var(--text); background: var(--panel-2);
-      border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px;
+
+    /* Tier 0 Header */
+    .master-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      padding-top: calc(14px + env(safe-area-inset-top));
+      border-radius: 20px;
+      background: rgba(12, 9, 24, 0.92);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--line-strong);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(251, 191, 36, 0.14);
     }
-    button { cursor: pointer; font-weight: 600; }
-    button.primary { background: var(--accent); color: #061224; border: none; }
-    button.ok { background: var(--ok); color: #052010; border: none; }
-    button.bad { background: var(--bad); color: #fff; border: none; }
-    .kpis {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    .brand-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-emblem {
+      width: 44px; height: 44px; border-radius: 14px; flex: none;
+      display: grid; place-items: center; font-weight: 950; font-size: 16px;
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 45%, #7c3aed 100%);
+      color: #090713;
+      box-shadow: 0 0 22px rgba(251, 191, 36, 0.32);
+    }
+    .brand-title { font-size: 15px; font-weight: 950; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tier-chip {
+      font-size: 10px; font-weight: 900; letter-spacing: 0.06em;
+      padding: 2px 8px; border-radius: 999px;
+      background: rgba(251, 191, 36, 0.18); color: var(--gold);
+      border: 1px solid rgba(251, 191, 36, 0.48);
+    }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    button, input, select {
+      font: inherit; color: var(--text);
+      border-radius: 12px; border: 1px solid var(--line);
+      background: var(--card-2); padding: 9px 12px;
+    }
+    button { cursor: pointer; font-weight: 800; font-size: 12px; transition: 0.15s; }
+    button:active { transform: scale(0.97); }
+    .btn-gold {
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      color: #090713; border-color: transparent;
+    }
+    .btn-rose {
+      background: rgba(244, 63, 94, 0.18); color: var(--rose);
+      border-color: rgba(244, 63, 94, 0.48);
+    }
+    .btn-emerald {
+      background: rgba(16, 185, 129, 0.18); color: var(--emerald);
+      border-color: rgba(16, 185, 129, 0.48);
+    }
+    .btn-ghost { background: rgba(99, 102, 241, 0.14); color: #e0e7ff; }
+
+    .lockdown-banner {
+      margin-top: 12px; padding: 10px 14px; border-radius: 14px;
+      background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(244, 63, 94, 0.5);
+      color: #fecdd3; font-size: 12px; font-weight: 800;
+      display: none; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .lockdown-banner.active { display: flex; }
+
+    /* KPI Strip (P&L + Authority) */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px; margin: 14px 0;
     }
-    .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px;
-      margin-bottom: 12px;
+    @media (min-width: 760px) {
+      .kpi-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     }
-    .kpi-num { font-size: 24px; font-weight: 800; margin-top: 4px; }
-    .muted { color: var(--muted); font-size: 13px; }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 18px; padding: 13px; min-width: 0;
+    }
+    .kpi-label { font-size: 10px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 20px; font-weight: 950; margin-top: 5px; }
+    .kpi-sub { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+    /* Admin 1 Launcher Grid */
+    .launcher-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px; margin-bottom: 14px;
+    }
+    @media (min-width: 680px) {
+      .launcher-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .launcher-card {
+      display: flex; align-items: center; gap: 11px; padding: 14px;
+      border-radius: 18px; text-align: left; min-width: 0;
+      background: linear-gradient(145deg, rgba(30, 22, 58, 0.96), rgba(15, 11, 32, 0.98));
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 24px -10px rgba(79, 70, 229, 0.3);
+    }
+    .launcher-card.active { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.35); }
+    .launcher-icon {
+      width: 40px; height: 40px; border-radius: 13px; flex: none;
+      display: grid; place-items: center; font-weight: 900; font-size: 14px;
+    }
+    .ic-orders { background: rgba(99, 102, 241, 0.22); color: #a5b4fc; border: 1px solid rgba(129, 140, 248, 0.4); }
+    .ic-deposits { background: rgba(16, 185, 129, 0.2); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.4); }
+    .ic-pending { background: rgba(245, 158, 11, 0.2); color: var(--gold); border: 1px solid rgba(251, 191, 36, 0.4); }
+    .ic-rejected { background: rgba(244, 63, 94, 0.2); color: var(--rose); border: 1px solid rgba(251, 113, 133, 0.4); }
+    .launcher-info { min-width: 0; }
+    .launcher-info strong { display: block; font-size: 13px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .launcher-info small { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+
+    /* Panels & Status Badges (Admin 1 parity) */
+    .panel {
+      background: var(--card); border: 1px solid var(--line);
+      border-radius: 20px; padding: 16px; margin-bottom: 14px; min-width: 0;
+    }
+    .panel-head {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .panel-head h2 { margin: 0; font-size: 15px; font-weight: 950; }
+
+    .filter-pills { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
+    .filter-pill {
+      padding: 7px 14px; border-radius: 999px; font-size: 11px; font-weight: 850;
+      white-space: nowrap; border: 1px solid var(--line); background: rgba(23, 17, 46, 0.85); color: #bcb5db;
+    }
+    .filter-pill.active-all { background: #4f46e5; color: #fff; border-color: #818cf8; }
+    .filter-pill.active-pending { background: rgba(245, 158, 11, 0.22); color: var(--gold); border-color: #f59e0b; }
+    .filter-pill.active-approved { background: rgba(16, 185, 129, 0.22); color: var(--emerald); border-color: #10b981; }
+    .filter-pill.active-rejected { background: rgba(244, 63, 94, 0.22); color: var(--rose); border-color: #f43f5e; }
+
     .item {
-      display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
-      border-top: 1px solid var(--border); padding: 12px 0;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 12px 14px; margin-top: 10px; border-radius: 16px;
+      background: rgba(14, 10, 29, 0.82); border: 1px solid rgba(129, 140, 248, 0.18);
     }
-    .item:first-child { border-top: none; padding-top: 0; }
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--panel-2); }
-    .badge.ok { color: #86efac; }
-    .badge.warn { color: #fde68a; }
-    .badge.bad { color: #fca5a5; }
-    .bottom-nav {
-      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
-      display: grid; grid-template-columns: repeat(5, 1fr);
-      background: rgba(11, 16, 32, .96); border-top: 1px solid var(--border); padding: 6px;
+    .item.card-pending { border-left: 4px solid #f59e0b; }
+    .item.card-approved { border-left: 4px solid #10b981; }
+    .item.card-rejected { border-left: 4px solid #f43f5e; }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 850;
     }
-    .bottom-nav button {
-      background: transparent; border: none; border-radius: 10px; padding: 8px 4px; font-size: 12px; color: var(--muted);
+    .status-pending { background: rgba(245, 158, 11, 0.16); color: var(--gold); border: 1px solid rgba(245, 158, 11, 0.4); }
+    .status-approved { background: rgba(16, 185, 129, 0.16); color: var(--emerald); border: 1px solid rgba(16, 185, 129, 0.4); }
+    .status-rejected { background: rgba(244, 63, 94, 0.16); color: var(--rose); border: 1px solid rgba(244, 63, 94, 0.4); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 10px; border-bottom: 1px solid rgba(129, 140, 248, 0.16); text-align: left; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+
+    .bottom-dock {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      background: rgba(12, 9, 24, 0.95); backdrop-filter: blur(16px);
+      border-top: 1px solid var(--line);
     }
-    .bottom-nav button.active { background: var(--panel-2); color: var(--accent); }
+    .bottom-dock button {
+      background: transparent; border: 1px solid transparent; color: var(--muted); padding: 9px 4px;
+    }
+    .bottom-dock button.active {
+      background: rgba(99, 102, 241, 0.22); color: #fff; border-color: var(--line-strong);
+    }
     .hidden { display: none !important; }
-    .login-box { max-width: 420px; margin: 48px auto; }
     .toast {
-      position: fixed; right: 14px; bottom: 84px; z-index: 50;
-      background: #0f172a; border: 1px solid var(--accent); padding: 10px 14px; border-radius: 12px;
+      position: fixed; right: 14px; bottom: 88px; z-index: 60;
+      padding: 10px 14px; border-radius: 14px; font-size: 12px; font-weight: 850;
+      background: #161030; border: 1px solid var(--gold); color: var(--text);
     }
   </style>
 </head>
 <body>
-  <!-- Login -->
-  <div id="loginView" class="wrap login-box">
-    <div class="card">
-      <h2 style="margin:0 0 6px">SafeZone Master Admin</h2>
-      <p class="muted" style="margin:0 0 14px">Demo ဝင်ကြည့်ရန် ခလုတ်ကို နှိပ်ပါ (သို့) email ရိုက်ထည့်ပါ။</p>
-      <div style="display:grid;gap:10px">
-        <input id="loginEmail" type="email" value="master@safezone.app" placeholder="Admin email" />
-        <button class="primary" onclick="doLogin()">Sign In</button>
+  <div class="container">
+    <header class="master-header">
+      <div class="brand-row">
+        <div class="brand-emblem">SZ</div>
+        <div>
+          <div class="brand-title">
+            <span>SafeZone Master Admin</span>
+            <span class="tier-chip">TIER 0 · ROOT</span>
+          </div>
+          <div class="brand-sub" id="subHeader">Full Override · P&amp;L Authority · Admin 1 &amp; Admin 2 Governance</div>
+        </div>
       </div>
-    </div>
-  </div>
-
-  <!-- App -->
-  <div id="appView" class="wrap hidden">
-    <header class="topbar">
-      <div>
-        <div class="brand">SafeZone Master Admin</div>
-        <div class="muted" id="adminEmailLabel">master@safezone.app</div>
-      </div>
-      <div class="row">
-        <button onclick="toggleLang()" id="langBtn">EN</button>
-        <button onclick="doLogout()">Logout</button>
+      <div class="header-actions">
+        <button class="btn-ghost" onclick="toggleLang()" id="langBtn">EN</button>
+        <button class="btn-gold" onclick="exportReport()">Export Audit</button>
+        <button class="btn-rose" onclick="toggleLockdown()" id="lockdownBtn">Lockdown: OFF</button>
       </div>
     </header>
 
-    <section class="kpis">
-      <div class="card" style="margin:0"><div class="muted" data-i="orders">Orders</div><div class="kpi-num" id="kpiOrders">0</div></div>
-      <div class="card" style="margin:0"><div class="muted" data-i="wallet">Pending Top-Up</div><div class="kpi-num" id="kpiWallet">0</div></div>
-      <div class="card" style="margin:0"><div class="muted" data-i="users">Users</div><div class="kpi-num" id="kpiUsers">0</div></div>
-      <div class="card" style="margin:0"><div class="muted" data-i="chat">Open Chats</div><div class="kpi-num" id="kpiChat">0</div></div>
+    <div id="lockdownBanner" class="lockdown-banner">
+      <span>TIER 0 LOCKDOWN ACTIVE — Admin 1 &amp; Admin 2 write/payout actions are frozen.</span>
+      <button class="btn-gold" onclick="toggleLockdown()">Release</button>
+    </div>
+
+    <!-- KPI Strip -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label" data-k="rev">Gross Revenue</div>
+        <div class="kpi-val" id="kpiRev">1,420,000</div>
+        <div class="kpi-sub">MMK · Verified</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-k="profit">Net Profit</div>
+        <div class="kpi-val" style="color:var(--emerald)" id="kpiProfit">+284,500</div>
+        <div class="kpi-sub">After supplier cost</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-k="pending">Pending Queue</div>
+        <div class="kpi-val" style="color:var(--gold)" id="kpiPending">0</div>
+        <div class="kpi-sub">Orders + Top-Ups</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-k="esc">Tier 0 Escalations</div>
+        <div class="kpi-val" style="color:var(--rose)" id="kpiEsc">0</div>
+        <div class="kpi-sub">Requires Master sign-off</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-k="admins">Active Admins</div>
+        <div class="kpi-val">2 Tiered</div>
+        <div class="kpi-sub">Admin 1 &amp; Admin 2</div>
+      </div>
     </section>
 
-    <div id="tab-orders" class="card"></div>
-    <div id="tab-wallet" class="card hidden"></div>
-    <div id="tab-users" class="card hidden"></div>
-    <div id="tab-promo" class="card hidden"></div>
-    <div id="tab-chat" class="card hidden"></div>
+    <!-- Admin 1 Launcher Cards -->
+    <section class="launcher-grid">
+      <button class="launcher-card active" onclick="openSection('queue','all')">
+        <div class="launcher-icon ic-orders">OR</div>
+        <div class="launcher-info"><strong>All Queue</strong><small>Orders &amp; Top-Ups</small></div>
+      </button>
+      <button class="launcher-card" onclick="openSection('queue','pending')">
+        <div class="launcher-icon ic-pending">PD</div>
+        <div class="launcher-info"><strong>Pending</strong><small>Fast review</small></div>
+      </button>
+      <button class="launcher-card" onclick="openSection('queue','approved')">
+        <div class="launcher-icon ic-deposits">AP</div>
+        <div class="launcher-info"><strong>Approved</strong><small>Settled &amp; credited</small></div>
+      </button>
+      <button class="launcher-card" onclick="openSection('queue','rejected')">
+        <div class="launcher-icon ic-rejected">RJ</div>
+        <div class="launcher-info"><strong>Rejected</strong><small>Refunded / blocked</small></div>
+      </button>
+    </section>
+
+    <!-- Section 1: Queue -->
+    <section id="sec-queue" class="panel">
+      <div class="panel-head">
+        <h2>Master Command Queue (Orders &amp; Top-Ups)</h2>
+        <input id="searchBox" placeholder="Search ID, user, game..." oninput="renderQueue()" />
+      </div>
+      <div class="filter-pills">
+        <button class="filter-pill active-all" data-f="all" onclick="setFilter('all')">All</button>
+        <button class="filter-pill" data-f="pending" onclick="setFilter('pending')">Pending</button>
+        <button class="filter-pill" data-f="approved" onclick="setFilter('approved')">Approved</button>
+        <button class="filter-pill" data-f="rejected" onclick="setFilter('rejected')">Rejected</button>
+      </div>
+      <div id="queueList"></div>
+    </section>
+
+    <!-- Section 2: Authority & Admins (Superior to Admin 1 & 2) -->
+    <section id="sec-authority" class="panel hidden">
+      <div class="panel-head">
+        <h2>Admin 1 &amp; Admin 2 Governance Matrix</h2>
+        <span class="status-badge status-approved">Separation of Duties Enforced</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Role</th>
+              <th>Scope</th>
+              <th>Wallet Override</th>
+              <th>Lockdown</th>
+              <th>Master Action</th>
+            </tr>
+          </thead>
+          <tbody id="adminTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 3: Wallet & Manual Adjustment -->
+    <section id="sec-wallet" class="panel hidden">
+      <div class="panel-head">
+        <h2>Master Wallet &amp; Manual Adjustment</h2>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        <input id="adjUser" value="koko@safezone.app" placeholder="User email" />
+        <input id="adjAmount" type="number" value="10000" placeholder="Amount MMK" />
+        <button class="btn-emerald" onclick="adjustWallet(1)">Credit (+)</button>
+        <button class="btn-rose" onclick="adjustWallet(-1)">Debit (-)</button>
+      </div>
+      <div id="walletLog"></div>
+    </section>
+
+    <!-- Section 4: Immutable Audit Log -->
+    <section id="sec-audit" class="panel hidden">
+      <div class="panel-head">
+        <h2>Immutable Audit Trail</h2>
+      </div>
+      <div id="auditList"></div>
+    </section>
   </div>
 
-  <nav id="bottomNav" class="bottom-nav hidden">
-    <button class="active" data-tab="orders" onclick="switchTab('orders')">Orders</button>
-    <button data-tab="wallet" onclick="switchTab('wallet')">Wallet</button>
-    <button data-tab="users" onclick="switchTab('users')">Users</button>
-    <button data-tab="promo" onclick="switchTab('promo')">Promo</button>
-    <button data-tab="chat" onclick="switchTab('chat')">Chat</button>
+  <nav class="bottom-dock">
+    <button class="active" data-sec="queue" onclick="openSection('queue')">Queue</button>
+    <button data-sec="authority" onclick="openSection('authority')">Admin 1/2</button>
+    <button data-sec="wallet" onclick="openSection('wallet')">Wallet</button>
+    <button data-sec="audit" onclick="openSection('audit')">Audit</button>
   </nav>
 
   <div id="toast" class="toast hidden"></div>
@@ -130,136 +359,204 @@
   <script>
     const state = {
       lang: 'my',
-      tab: 'orders',
-      orders: [
-        { id: 'ORD-101', user: 'Ko Ko', pkg: 'UC 660', status: 'Pending' },
-        { id: 'ORD-102', user: 'May', pkg: 'Diamonds 250', status: 'Done' }
+      sec: 'queue',
+      filter: 'all',
+      lockdown: false,
+      revenue: 1420000,
+      profit: 284500,
+      items: [
+        { id: 'ORD-901', type: 'Order', user: 'Ko Ko (MLBB)', detail: '86 Diamonds', amount: 18500, status: 'pending', escalation: true },
+        { id: 'TOP-412', type: 'Top-Up', user: 'Su Su', detail: 'KPay Slip Verified', amount: 50000, status: 'pending', escalation: false },
+        { id: 'ORD-900', type: 'Order', user: 'Min Thu (PUBG)', detail: '660 UC', amount: 145000, status: 'approved', escalation: false },
+        { id: 'TOP-409', type: 'Top-Up', user: 'Aung', detail: 'Duplicate Slip', amount: 20000, status: 'rejected', escalation: false }
       ],
-      topups: [
-        { id: 'TOP-21', user: 'Kyaw', amount: '15,000 MMK', status: 'Pending' }
+      admins: [
+        { role: 'Admin 1 (P&L / Ops)', scope: 'Orders, Slips, Refunds', override: 'Limited', lockdown: 'Blocked', suspended: false },
+        { role: 'Admin 2 (Support / CS)', scope: 'Chat, Read-only Queue', override: 'None', lockdown: 'Blocked', suspended: false }
       ],
-      users: [
-        { name: 'Ko Ko', email: 'koko@demo.app', balance: 25000, banned: false },
-        { name: 'May', email: 'may@demo.app', balance: 12000, banned: false }
+      walletLogs: [
+        { user: 'koko@safezone.app', delta: '+25,000 MMK', reason: 'Seed balance' }
       ],
-      marquee: 'Welcome to SafeZone — Instant Delivery',
-      maintenance: false,
-      chats: [
-        { user: 'Kyaw', msg: 'Top-up ကြာနေလို့ပါ', reply: '' }
+      audits: [
+        { id: 'AUD-701', time: '15:30', text: 'Master Tier 0 session verified with hardware key' },
+        { id: 'AUD-700', time: '14:10', text: 'Admin 1 auto-refund rule synced with Orders queue' }
       ]
     };
 
-    const i18n = {
-      my: { orders: 'အော်ဒါများ', wallet: 'ငွေဖြည့်စောင့်ဆိုင်း', users: 'အသုံးပြုသူ', chat: 'ဖွင့်ထားသော Chat' },
-      en: { orders: 'Orders', wallet: 'Pending Top-Up', users: 'Users', chat: 'Open Chats' }
-    };
-
-    function showToast(msg) {
+    function toast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.remove('hidden');
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => el.classList.add('hidden'), 2000);
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.add('hidden'), 2200);
     }
 
-    function doLogin() {
-      const email = document.getElementById('loginEmail').value.trim() || 'master@safezone.app';
-      document.getElementById('adminEmailLabel').textContent = email;
-      document.getElementById('loginView').classList.add('hidden');
-      document.getElementById('appView').classList.remove('hidden');
-      document.getElementById('bottomNav').classList.remove('hidden');
-      renderAll();
-    }
-
-    function doLogout() {
-      document.getElementById('appView').classList.add('hidden');
-      document.getElementById('bottomNav').classList.add('hidden');
-      document.getElementById('loginView').classList.remove('hidden');
+    function pushAudit(text) {
+      state.audits.unshift({ id: 'AUD-' + Math.floor(702 + Math.random() * 290), time: 'Now', text });
     }
 
     function toggleLang() {
       state.lang = state.lang === 'my' ? 'en' : 'my';
       document.getElementById('langBtn').textContent = state.lang === 'my' ? 'EN' : 'MY';
-      document.querySelectorAll('[data-i]').forEach(el => {
-        el.textContent = i18n[state.lang][el.dataset.i];
-      });
+      document.getElementById('subHeader').textContent = state.lang === 'my'
+        ? 'အပြည့်အစုံ ထိန်းချုပ်မှု · P&L ခွင့်ပြုချက် · Admin 1 & Admin 2 ကြီးကြပ်မှု'
+        : 'Full Override · P&L Authority · Admin 1 & Admin 2 Governance';
+      toast(state.lang === 'my' ? 'မြန်မာဘာသာသို့ ပြောင်းပြီး' : 'Switched to English');
     }
 
-    function switchTab(tab) {
-      state.tab = tab;
-      document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.add('hidden'));
-      document.getElementById('tab-' + tab).classList.remove('hidden');
-      document.querySelectorAll('#bottomNav button').forEach(b => {
-        b.classList.toggle('active', b.dataset.tab === tab);
+    function toggleLockdown() {
+      state.lockdown = !state.lockdown;
+      document.getElementById('lockdownBanner').classList.toggle('active', state.lockdown);
+      document.getElementById('lockdownBtn').textContent = state.lockdown ? 'Lockdown: ON' : 'Lockdown: OFF';
+      pushAudit(`Master toggled Tier 0 Lockdown → ${state.lockdown ? 'ENABLED' : 'RELEASED'}`);
+      renderAll();
+      toast(state.lockdown ? 'Tier 0 Lockdown Enabled' : 'Lockdown Released');
+    }
+
+    function openSection(sec, filter) {
+      state.sec = sec;
+      if (filter) state.filter = filter;
+      ['queue', 'authority', 'wallet', 'audit'].forEach(k => {
+        document.getElementById('sec-' + k).classList.toggle('hidden', k !== sec);
       });
+      document.querySelectorAll('.bottom-dock button').forEach(b => {
+        b.classList.toggle('active', b.dataset.sec === sec);
+      });
+      document.querySelectorAll('.launcher-card').forEach((c, idx) => {
+        const map = ['all', 'pending', 'approved', 'rejected'];
+        c.classList.toggle('active', sec === 'queue' && map[idx] === state.filter);
+      });
+      renderAll();
+    }
+
+    function setFilter(f) {
+      state.filter = f;
+      document.querySelectorAll('.filter-pill').forEach(p => {
+        p.className = 'filter-pill';
+        if (p.dataset.f === f) p.classList.add('active-' + f);
+      });
+      renderQueue();
+    }
+
+    function decideItem(id, status) {
+      if (state.lockdown && status === 'approved') {
+        toast('Lockdown active: release first to approve');
+        return;
+      }
+      const item = state.items.find(x => x.id === id);
+      if (!item) return;
+      item.status = status;
+      item.escalation = false;
+      if (status === 'approved') state.profit += Math.round(item.amount * 0.15);
+      pushAudit(`Master ${status.toUpperCase()} ${item.id} (${item.user})`);
+      renderAll();
+      toast(`${item.id} → ${status}`);
+    }
+
+    function toggleAdminSuspend(idx) {
+      const a = state.admins[idx];
+      a.suspended = !a.suspended;
+      pushAudit(`Master ${a.suspended ? 'SUSPENDED' : 'RESTORED'} ${a.role}`);
+      renderAdmins();
+      renderAudit();
+      toast(`${a.role} updated`);
+    }
+
+    function adjustWallet(sign) {
+      const user = document.getElementById('adjUser').value.trim() || 'user@safezone.app';
+      const amt = Math.abs(Number(document.getElementById('adjAmount').value || 0));
+      if (!amt) return;
+      const delta = `${sign > 0 ? '+' : '-'}${amt.toLocaleString()} MMK`;
+      state.walletLogs.unshift({ user, delta, reason: 'Tier 0 Manual Override' });
+      pushAudit(`Master wallet override ${delta} on ${user}`);
+      renderWallet();
+      renderAudit();
+      toast(`Wallet ${delta}`);
+    }
+
+    function renderQueue() {
+      const q = (document.getElementById('searchBox').value || '').trim().toLowerCase();
+      const rows = state.items.filter(x => {
+        const matchF = state.filter === 'all' || x.status === state.filter;
+        const matchQ = !q || `${x.id} ${x.user} ${x.detail}`.toLowerCase().includes(q);
+        return matchF && matchQ;
+      });
+      document.getElementById('queueList').innerHTML = rows.length ? rows.map(x => `
+        <div class="item card-${x.status}">
+          <div>
+            <b>${x.id}</b> · ${x.type} · <span style="color:var(--muted)">${x.user}</span>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px">${x.detail} · <b>${x.amount.toLocaleString()} MMK</b></div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+            ${x.escalation ? '<span class="status-badge status-rejected">Escalated</span>' : ''}
+            <span class="status-badge status-${x.status}">${x.status}</span>
+            ${x.status === 'pending' ? `
+              <button class="btn-emerald" onclick="decideItem('${x.id}','approved')">Approve</button>
+              <button class="btn-rose" onclick="decideItem('${x.id}','rejected')">Reject</button>
+            ` : ''}
+          </div>
+        </div>
+      `).join('') : '<p style="color:var(--muted);font-size:12px">No matching items.</p>';
+    }
+
+    function renderAdmins() {
+      document.getElementById('adminTableBody').innerHTML = state.admins.map((a, i) => `
+        <tr>
+          <td><b>${a.role}</b></td>
+          <td>${a.scope}</td>
+          <td>${a.override}</td>
+          <td>${a.lockdown}</td>
+          <td>
+            <button class="${a.suspended ? 'btn-emerald' : 'btn-rose'}" onclick="toggleAdminSuspend(${i})">
+              ${a.suspended ? 'Restore' : 'Suspend'}
+            </button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function renderWallet() {
+      document.getElementById('walletLog').innerHTML = state.walletLogs.map(w => `
+        <div class="item">
+          <div><b>${w.user}</b> · <span style="color:var(--muted)">${w.reason}</span></div>
+          <span class="status-badge status-approved">${w.delta}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderAudit() {
+      document.getElementById('auditList').innerHTML = state.audits.map(a => `
+        <div class="item">
+          <div><span style="color:var(--muted)">${a.id}</span> · ${a.text}</div>
+          <span style="color:var(--muted);font-size:11px">${a.time}</span>
+        </div>
+      `).join('');
     }
 
     function renderAll() {
-      document.getElementById('kpiOrders').textContent = state.orders.length;
-      document.getElementById('kpiWallet').textContent = state.topups.filter(t => t.status === 'Pending').length;
-      document.getElementById('kpiUsers').textContent = state.users.length;
-      document.getElementById('kpiChat').textContent = state.chats.length;
-
-      document.getElementById('tab-orders').innerHTML = '<h3 style="margin:0 0 10px">Orders</h3>' + state.orders.map((o, i) => `
-        <div class="item">
-          <div><b>${o.id}</b> · ${o.user} · <span class="muted">${o.pkg}</span> <span class="badge ${o.status === 'Done' ? 'ok' : 'warn'}">${o.status}</span></div>
-          <div class="row">
-            <button class="ok" onclick="setOrder(${i},'Done')">Done</button>
-            <button class="bad" onclick="setOrder(${i},'Reject')">Reject</button>
-          </div>
-        </div>
-      `).join('');
-
-      document.getElementById('tab-wallet').innerHTML = '<h3 style="margin:0 0 10px">Wallet Top-Ups</h3>' + state.topups.map((t, i) => `
-        <div class="item">
-          <div><b>${t.id}</b> · ${t.user} · ${t.amount} <span class="badge ${t.status === 'Approved' ? 'ok' : 'warn'}">${t.status}</span></div>
-          <div class="row">
-            <button class="ok" onclick="setTopup(${i},'Approved')">Approve</button>
-            <button class="bad" onclick="setTopup(${i},'Rejected')">Reject</button>
-          </div>
-        </div>
-      `).join('');
-
-      document.getElementById('tab-users').innerHTML = '<h3 style="margin:0 0 10px">Users</h3>' + state.users.map((u, i) => `
-        <div class="item">
-          <div><b>${u.name}</b> <span class="muted">(${u.balance.toLocaleString()} MMK)</span> <span class="badge ${u.banned ? 'bad' : 'ok'}">${u.banned ? 'Banned' : 'Active'}</span></div>
-          <button onclick="toggleBan(${i})">${u.banned ? 'Unban' : 'Ban'}</button>
-        </div>
-      `).join('');
-
-      document.getElementById('tab-promo').innerHTML = `
-        <h3 style="margin:0 0 10px">Promo & Maintenance</h3>
-        <div class="row" style="margin-bottom:10px">
-          <input id="marqueeInput" style="flex:1;min-width:200px" value="${state.marquee}" />
-          <button class="primary" onclick="saveMarquee()">Save</button>
-        </div>
-        <button onclick="toggleMaint()">Maintenance: ${state.maintenance ? 'ON' : 'OFF'}</button>
-      `;
-
-      document.getElementById('tab-chat').innerHTML = '<h3 style="margin:0 0 10px">Customer Chat</h3>' + state.chats.map((c, i) => `
-        <div class="item" style="display:block">
-          <div><b>${c.user}:</b> ${c.msg}</div>
-          ${c.reply ? `<div class="muted" style="margin-top:4px">Admin: ${c.reply}</div>` : ''}
-          <div class="row" style="margin-top:8px">
-            <input id="reply-${i}" style="flex:1;min-width:180px" placeholder="Reply..." />
-            <button class="primary" onclick="sendReply(${i})">Send</button>
-          </div>
-        </div>
-      `).join('');
+      document.getElementById('kpiRev').textContent = state.revenue.toLocaleString();
+      document.getElementById('kpiProfit').textContent = '+' + state.profit.toLocaleString();
+      document.getElementById('kpiPending').textContent = state.items.filter(x => x.status === 'pending').length;
+      document.getElementById('kpiEsc').textContent = state.items.filter(x => x.escalation).length;
+      renderQueue();
+      renderAdmins();
+      renderWallet();
+      renderAudit();
     }
 
-    function setOrder(i, status) { state.orders[i].status = status; renderAll(); showToast(status); }
-    function setTopup(i, status) { state.topups[i].status = status; renderAll(); showToast(status); }
-    function toggleBan(i) { state.users[i].banned = !state.users[i].banned; renderAll(); showToast('Updated'); }
-    function saveMarquee() { state.marquee = document.getElementById('marqueeInput').value; showToast('Marquee saved'); }
-    function toggleMaint() { state.maintenance = !state.maintenance; renderAll(); showToast('Maintenance toggled'); }
-    function sendReply(i) {
-      const v = document.getElementById('reply-' + i).value.trim();
-      if (!v) return;
-      state.chats[i].reply = v;
-      renderAll();
-      showToast('Replied');
+    function exportReport() {
+      const csv = ['ID,Time,Event', ...state.audits.map(a => `"${a.id}","${a.time}","${a.text.replace(/"/g,'""')}"`)].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'safezone-master-audit.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('Audit CSV exported');
     }
+
+    renderAll();
   </script>
 </body>
 </html>
