@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>SafeZone Master Admin — Tier 0 Smart Command</title>
+  <title>SafeZone Master Admin — Tier 0</title>
   <style>
     :root {
-      --bg-0: #090713;
-      --card: rgba(24, 18, 48, 0.92);
-      --card-2: rgba(34, 25, 68, 0.96);
-      --line: rgba(129, 140, 248, 0.28);
-      --line-strong: rgba(165, 180, 252, 0.58);
+      --bg: #090713;
+      --card: rgba(24, 18, 48, 0.94);
+      --card-2: rgba(35, 26, 70, 0.98);
+      --line: rgba(129, 140, 248, 0.26);
+      --line-hi: rgba(251, 191, 36, 0.55);
       --text: #f5f3ff;
-      --muted: #a5a0c4;
+      --muted: #a8a3c7;
       --gold: #fbbf24;
-      --emerald: #34d399;
-      --rose: #fb7185;
-      --indigo: #818cf8;
+      --ok: #34d399;
+      --bad: #fb7185;
+      --info: #818cf8;
     }
 
     * { box-sizing: border-box; }
@@ -24,511 +24,483 @@
       margin: 0;
       max-width: 100%;
       overflow-x: hidden;
-      background: radial-gradient(circle at 50% -10%, #2a1859 0%, var(--bg-0) 68%);
+      background: radial-gradient(circle at 50% -12%, #2a1859 0%, var(--bg) 66%);
       color: var(--text);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
     }
 
-    .container { max-width: 1120px; margin: 0 auto; padding: 12px; min-width: 0; }
+    .app { max-width: 1080px; margin: 0 auto; padding: 12px; min-width: 0; }
 
-    /* Compact Tier 0 Header */
-    .master-header {
+    /* Header */
+    .top {
       position: sticky; top: 0; z-index: 40;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 11px 14px; padding-top: calc(11px + env(safe-area-inset-top));
+      padding: 12px 14px; padding-top: calc(12px + env(safe-area-inset-top));
       border-radius: 18px;
-      background: rgba(12, 9, 24, 0.94); backdrop-filter: blur(18px);
-      border: 1px solid var(--line-strong);
-      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+      background: rgba(12, 9, 24, 0.95); backdrop-filter: blur(16px);
+      border: 1px solid var(--line);
     }
-    .brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
-    .brand-emblem {
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo {
       width: 38px; height: 38px; border-radius: 12px; flex: none;
-      display: grid; place-items: center; font-weight: 950; font-size: 14px;
-      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 45%, #7c3aed 100%);
-      color: #090713;
+      display: grid; place-items: center; font-weight: 950; color: #090713;
+      background: linear-gradient(135deg, #fbbf24, #7c3aed);
     }
-    .brand-title { font-size: 14px; font-weight: 950; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
-    .tier-chip {
-      font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px;
-      background: rgba(251,191,36,0.18); color: var(--gold); border: 1px solid rgba(251,191,36,0.45);
+    .title-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 950; font-size: 14px; }
+    .badge-tier {
+      font-size: 10px; padding: 2px 7px; border-radius: 999px;
+      color: var(--gold); background: rgba(251,191,36,0.16); border: 1px solid rgba(251,191,36,0.45);
     }
-    .live-chip {
-      font-size: 10px; font-weight: 850; padding: 2px 7px; border-radius: 999px;
-      background: rgba(52,211,153,0.15); color: var(--emerald); border: 1px solid rgba(52,211,153,0.35);
-    }
-    .brand-sub { font-size: 11px; color: var(--muted); }
-    .header-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .sub { font-size: 11px; color: var(--muted); }
+    .actions { display: flex; gap: 6px; flex-wrap: wrap; }
 
     button, input, select {
-      font: inherit; color: var(--text);
-      border-radius: 11px; border: 1px solid var(--line);
-      background: var(--card-2); padding: 8px 11px; font-size: 12px;
+      font: inherit; color: var(--text); font-size: 12px;
+      border-radius: 11px; border: 1px solid var(--line); background: var(--card-2); padding: 8px 11px;
     }
-    button { cursor: pointer; font-weight: 850; white-space: nowrap; transition: 0.14s; }
+    button { cursor: pointer; font-weight: 800; white-space: nowrap; }
     button:active { transform: scale(0.97); }
-    .btn-gold { background: linear-gradient(135deg,#fbbf24,#f59e0b); color: #090713; border-color: transparent; }
-    .btn-rose { background: rgba(244,63,94,0.18); color: var(--rose); border-color: rgba(244,63,94,0.48); }
-    .btn-emerald { background: rgba(16,185,129,0.18); color: var(--emerald); border-color: rgba(16,185,129,0.48); }
-    .btn-ghost { background: rgba(99,102,241,0.16); color: #e0e7ff; }
+    .gold { background: linear-gradient(135deg,#fbbf24,#f59e0b); color: #090713; border-color: transparent; }
+    .ok { background: rgba(52,211,153,0.16); color: var(--ok); border-color: rgba(52,211,153,0.45); }
+    .bad { background: rgba(251,113,133,0.16); color: var(--bad); border-color: rgba(251,113,133,0.45); }
+    .ghost { background: rgba(129,140,248,0.14); }
 
-    .lockdown-banner {
+    .lock-bar {
       margin-top: 10px; padding: 10px 14px; border-radius: 14px;
-      background: rgba(244,63,94,0.18); border: 1px solid rgba(244,63,94,0.55);
-      color: #fecdd3; font-size: 12px; font-weight: 850;
       display: none; justify-content: space-between; align-items: center; gap: 10px;
+      background: rgba(251,113,133,0.16); border: 1px solid rgba(251,113,133,0.5); font-size: 12px; font-weight: 800;
     }
-    .lockdown-banner.active { display: flex; }
+    .lock-bar.on { display: flex; }
 
-    /* KPI Strip */
-    .kpi-grid {
+    /* KPIs */
+    .kpis {
       display: grid; grid-template-columns: repeat(2, minmax(0,1fr));
       gap: 9px; margin: 12px 0;
     }
-    @media (min-width: 760px) { .kpi-grid { grid-template-columns: repeat(5, minmax(0,1fr)); } }
-    .kpi-card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; min-width: 0; }
-    .kpi-label { font-size: 10px; font-weight: 850; color: var(--muted); text-transform: uppercase; }
-    .kpi-val { font-size: 19px; font-weight: 950; margin-top: 4px; }
-    .kpi-sub { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    @media (min-width: 760px) { .kpis { grid-template-columns: repeat(4, minmax(0,1fr)); } }
+    .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px; min-width: 0; }
+    .kpi small { color: var(--muted); font-size: 10px; font-weight: 800; text-transform: uppercase; }
+    .kpi strong { display: block; font-size: 20px; font-weight: 950; margin-top: 4px; }
 
-    /* Launcher */
-    .launcher-grid {
-      display: grid; grid-template-columns: repeat(2, minmax(0,1fr));
-      gap: 9px; margin-bottom: 12px;
-    }
-    @media (min-width: 680px) { .launcher-grid { grid-template-columns: repeat(4, minmax(0,1fr)); } }
-    .launcher-card {
-      display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 16px; text-align: left; min-width: 0;
-      background: linear-gradient(145deg, rgba(30,22,58,0.96), rgba(15,11,32,0.98)); border: 1px solid var(--line);
-    }
-    .launcher-card.active { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(251,191,36,0.35); }
-    .launcher-icon { width: 36px; height: 36px; border-radius: 11px; flex: none; display: grid; place-items: center; font-weight: 950; font-size: 12px; }
-    .ic-all { background: rgba(99,102,241,0.22); color: #a5b4fc; }
-    .ic-pend { background: rgba(245,158,11,0.2); color: var(--gold); }
-    .ic-app { background: rgba(16,185,129,0.2); color: var(--emerald); }
-    .ic-rej { background: rgba(244,63,94,0.2); color: var(--rose); }
-    .launcher-info { min-width: 0; }
-    .launcher-info strong { display: block; font-size: 12.5px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .launcher-info small { display: block; font-size: 10px; color: var(--muted); }
-
-    /* Panels */
+    /* Card / Panel */
     .panel { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; margin-bottom: 12px; min-width: 0; }
-    .panel-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
-    .panel-head h2 { margin: 0; font-size: 14.5px; font-weight: 950; }
+    .panel-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .panel-top h2 { margin: 0; font-size: 14px; font-weight: 950; }
 
-    .filter-pills { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
-    .filter-pill { padding: 6px 12px; border-radius: 999px; font-size: 11px; font-weight: 850; background: rgba(23,17,46,0.85); color: #bcb5db; }
-    .filter-pill.active-all { background: #4f46e5; color: #fff; border-color: #818cf8; }
-    .filter-pill.active-pending { background: rgba(245,158,11,0.22); color: var(--gold); border-color: #f59e0b; }
-    .filter-pill.active-approved { background: rgba(16,185,129,0.22); color: var(--emerald); border-color: #10b981; }
-    .filter-pill.active-rejected { background: rgba(244,63,94,0.22); color: var(--rose); border-color: #f43f5e; }
+    .pills { display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .pill { padding: 6px 12px; border-radius: 999px; font-size: 11px; color: var(--muted); background: rgba(15,11,32,0.8); }
+    .pill.active { color: #fff; background: #4f46e5; border-color: var(--info); }
 
-    .item {
+    .row {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 11px 13px; margin-top: 9px; border-radius: 14px;
-      background: rgba(14,10,29,0.85); border: 1px solid rgba(129,140,248,0.18);
+      padding: 11px 13px; margin-top: 8px; border-radius: 14px;
+      background: rgba(13,9,28,0.85); border: 1px solid rgba(129,140,248,0.16);
     }
-    .item.card-pending { border-left: 4px solid #f59e0b; }
-    .item.card-approved { border-left: 4px solid #10b981; }
-    .item.card-rejected { border-left: 4px solid #f43f5e; }
+    .row.pending { border-left: 4px solid var(--gold); }
+    .row.approved { border-left: 4px solid var(--ok); }
+    .row.rejected { border-left: 4px solid var(--bad); }
 
-    .status-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 850; }
-    .status-pending { background: rgba(245,158,11,0.16); color: var(--gold); border: 1px solid rgba(245,158,11,0.4); }
-    .status-approved { background: rgba(16,185,129,0.16); color: var(--emerald); border: 1px solid rgba(16,185,129,0.4); }
-    .status-rejected { background: rgba(244,63,94,0.16); color: var(--rose); border: 1px solid rgba(244,63,94,0.4); }
+    .tag { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 850; }
+    .tag.pending { background: rgba(251,191,36,0.16); color: var(--gold); }
+    .tag.approved { background: rgba(52,211,153,0.16); color: var(--ok); }
+    .tag.rejected { background: rgba(251,113,133,0.16); color: var(--bad); }
 
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; min-width: 580px; border-collapse: collapse; font-size: 12px; }
-    th, td { padding: 9px; border-bottom: 1px solid rgba(129,140,248,0.16); text-align: left; }
-    th { color: var(--muted); font-size: 10.5px; text-transform: uppercase; }
+    table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 9px; border-bottom: 1px solid rgba(129,140,248,0.15); text-align: left; }
+    th { color: var(--muted); font-size: 10.5px; }
 
-    .bottom-dock {
+    /* Bottom Nav */
+    .dock {
       position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
-      display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;
-      padding: 7px 8px calc(7px + env(safe-area-inset-bottom));
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
       background: rgba(12,9,24,0.96); backdrop-filter: blur(16px); border-top: 1px solid var(--line);
     }
-    .bottom-dock button { background: transparent; border-color: transparent; color: var(--muted); padding: 8px 3px; font-size: 11px; }
-    .bottom-dock button.active { background: rgba(99,102,241,0.24); color: #fff; border-color: var(--line-strong); }
+    .dock button { background: transparent; border-color: transparent; color: var(--muted); }
+    .dock button.active { background: rgba(129,140,248,0.22); color: #fff; border-color: var(--line); }
 
     .hidden { display: none !important; }
     .toast {
-      position: fixed; right: 12px; bottom: 84px; z-index: 60;
-      padding: 10px 14px; border-radius: 13px; font-size: 12px; font-weight: 850;
-      background: #161030; border: 1px solid var(--gold); color: var(--text);
+      position: fixed; right: 12px; bottom: 82px; z-index: 60;
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; border-radius: 13px; font-size: 12px; font-weight: 800;
+      background: #171133; border: 1px solid var(--line-hi);
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <header class="master-header">
-      <div class="brand-row">
-        <div class="brand-emblem">SZ</div>
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="logo">SZ</div>
         <div style="min-width:0">
-          <div class="brand-title">
+          <div class="title-line">
             <span>SafeZone Master</span>
-            <span class="tier-chip">TIER 0</span>
-            <span class="live-chip">AUTO-SAVE</span>
+            <span class="badge-tier">TIER 0</span>
           </div>
-          <div class="brand-sub" id="subHeader">Full Override · P&amp;L · Admin 1 &amp; 2 Control</div>
+          <div class="sub" id="subText">Admin 1 &amp; Admin 2 ထက် ပိုမြင့်သော ထိန်းချုပ်မှု</div>
         </div>
       </div>
-      <div class="header-actions">
-        <button class="btn-ghost" onclick="toggleLang()" id="langBtn">EN</button>
-        <button class="btn-gold" onclick="exportBackup()">JSON Backup</button>
-        <button class="btn-rose" onclick="toggleLockdown()" id="lockdownBtn">Lockdown: OFF</button>
+      <div class="actions">
+        <button class="ghost" onclick="toggleLang()" id="langBtn">EN</button>
+        <button class="gold" onclick="exportJson()">Backup</button>
+        <button class="bad" onclick="toggleLock()" id="lockBtn">Lock: OFF</button>
       </div>
     </header>
 
-    <div id="lockdownBanner" class="lockdown-banner">
-      <span>TIER 0 LOCKDOWN ACTIVE — Admin 1 &amp; Admin 2 write/payout actions are frozen.</span>
-      <button class="btn-gold" onclick="toggleLockdown()">Release</button>
+    <div id="lockBar" class="lock-bar">
+      <span id="lockMsg">Lockdown ဖွင့်ထားသည် — Admin 1 &amp; 2 ၏ Payout/Approve ကို ရပ်ထားသည်။</span>
+      <button class="gold" onclick="toggleLock()">Release</button>
     </div>
 
-    <!-- KPI Strip -->
-    <section class="kpi-grid">
-      <div class="kpi-card"><div class="kpi-label">Revenue</div><div class="kpi-val" id="kpiRev">0</div><div class="kpi-sub">MMK</div></div>
-      <div class="kpi-card"><div class="kpi-label">Net Profit</div><div class="kpi-val" style="color:var(--emerald)" id="kpiProfit">0</div><div class="kpi-sub">Est. margin</div></div>
-      <div class="kpi-card"><div class="kpi-label">Pending</div><div class="kpi-val" style="color:var(--gold)" id="kpiPending">0</div><div class="kpi-sub">Queue items</div></div>
-      <div class="kpi-card"><div class="kpi-label">Escalations</div><div class="kpi-val" style="color:var(--rose)" id="kpiEsc">0</div><div class="kpi-sub">Tier 0 sign-off</div></div>
-      <div class="kpi-card"><div class="kpi-label">Stock Flags</div><div class="kpi-val" style="color:var(--indigo)" id="kpiStock">0</div><div class="kpi-sub">Out of stock</div></div>
+    <section class="kpis">
+      <div class="kpi"><small id="kRevLbl">Revenue</small><strong id="kRev">0</strong></div>
+      <div class="kpi"><small id="kProLbl">Net Profit</small><strong style="color:var(--ok)" id="kPro">0</strong></div>
+      <div class="kpi"><small id="kPenLbl">Pending</small><strong style="color:var(--gold)" id="kPen">0</strong></div>
+      <div class="kpi"><small id="kEscLbl">Escalated</small><strong style="color:var(--bad)" id="kEsc">0</strong></div>
     </section>
 
-    <!-- Quick Launcher -->
-    <section class="launcher-grid">
-      <button class="launcher-card active" onclick="openSec('queue','all')">
-        <div class="launcher-icon ic-all">ALL</div>
-        <div class="launcher-info"><strong>All Queue</strong><small>Orders &amp; Top-Ups</small></div>
-      </button>
-      <button class="launcher-card" onclick="openSec('queue','pending')">
-        <div class="launcher-icon ic-pend">PD</div>
-        <div class="launcher-info"><strong>Pending</strong><small>Fast review</small></div>
-      </button>
-      <button class="launcher-card" onclick="openSec('queue','approved')">
-        <div class="launcher-icon ic-app">OK</div>
-        <div class="launcher-info"><strong>Approved</strong><small>Settled</small></div>
-      </button>
-      <button class="launcher-card" onclick="openSec('queue','rejected')">
-        <div class="launcher-icon ic-rej">RJ</div>
-        <div class="launcher-info"><strong>Rejected</strong><small>Blocked</small></div>
-      </button>
-    </section>
-
-    <!-- 1. Queue -->
-    <section id="sec-queue" class="panel">
-      <div class="panel-head">
-        <h2>Command Queue</h2>
+    <!-- Tab 1: Queue -->
+    <section id="tab-queue" class="panel">
+      <div class="panel-top">
+        <h2 id="qTitle">Orders &amp; Top-Ups Queue</h2>
         <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <input id="searchBox" placeholder="Search ID, user, pkg..." oninput="renderQueue()" />
-          <button class="btn-emerald" onclick="approveAllSafe()">Approve Safe Pending</button>
+          <input id="qSearch" placeholder="Search..." oninput="renderQueue()" />
+          <button class="ghost" onclick="addTestOrder()">+ Test Order</button>
+          <button class="ok" onclick="approveSafe()">Approve Safe</button>
         </div>
       </div>
-      <div class="filter-pills">
-        <button class="filter-pill active-all" data-f="all" onclick="setFilter('all')">All</button>
-        <button class="filter-pill" data-f="pending" onclick="setFilter('pending')">Pending</button>
-        <button class="filter-pill" data-f="approved" onclick="setFilter('approved')">Approved</button>
-        <button class="filter-pill" data-f="rejected" onclick="setFilter('rejected')">Rejected</button>
-      </div>
+      <div class="pills" id="pillBar"></div>
       <div id="queueList"></div>
     </section>
 
-    <!-- 2. Admin 1 / Admin 2 Governance -->
-    <section id="sec-admins" class="panel hidden">
-      <div class="panel-head">
-        <h2>Admin 1 &amp; Admin 2 Live Control</h2>
-        <span class="status-badge status-approved">Tier 0 Superior</span>
+    <!-- Tab 2: Admin 1 & 2 Control -->
+    <section id="tab-admins" class="panel hidden">
+      <div class="panel-top">
+        <h2>Admin 1 &amp; Admin 2 Permissions</h2>
+        <span class="tag approved">Tier 0 Superior</span>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Tier</th><th>Scope</th><th>Refund / Payout</th><th>Status</th><th>Master Override</th></tr>
+            <tr><th>Role</th><th>Scope</th><th>Payout Scope</th><th>Status</th><th>Controls</th></tr>
           </thead>
-          <tbody id="adminRows"></tbody>
+          <tbody id="adminBody"></tbody>
         </table>
       </div>
     </section>
 
-    <!-- 3. Ops & Stock Override (Admin 2 parity + Master lock) -->
-    <section id="sec-ops" class="panel hidden">
-      <div class="panel-head"><h2>Marquee &amp; Package Stock Override</h2></div>
+    <!-- Tab 3: Ops & Wallet -->
+    <section id="tab-ops" class="panel hidden">
+      <div class="panel-top"><h2>Global Notice &amp; Stock</h2></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
-        <input id="marqueeInput" style="flex:1;min-width:220px" placeholder="Global notice / marquee..." />
-        <button class="btn-gold" onclick="saveMarquee()">Publish Notice</button>
+        <input id="noticeInput" style="flex:1;min-width:220px" placeholder="Marquee notice..." />
+        <button class="gold" onclick="saveNotice()">Save</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-        <input id="stockInput" placeholder="e.g. MLBB-5000" />
-        <button class="btn-rose" onclick="toggleStock()">Toggle Out-of-Stock</button>
+        <input id="stockCode" placeholder="e.g. MLBB-5000" />
+        <button class="bad" onclick="toggleStock()">Toggle Out-of-Stock</button>
       </div>
-      <div id="stockChips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
-    </section>
+      <div id="stockList" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px"></div>
 
-    <!-- 4. Wallet Override -->
-    <section id="sec-wallet" class="panel hidden">
-      <div class="panel-head"><h2>Wallet Manual Adjustment</h2></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <div class="panel-top"><h2>Wallet Adjustment</h2></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
         <input id="wUser" value="koko@safezone.app" />
         <input id="wAmt" type="number" value="10000" />
-        <button class="btn-emerald" onclick="adjustWallet(1)">Credit (+)</button>
-        <button class="btn-rose" onclick="adjustWallet(-1)">Debit (-)</button>
+        <button class="ok" onclick="adjWallet(1)">+ Credit</button>
+        <button class="bad" onclick="adjWallet(-1)">- Debit</button>
       </div>
-      <div id="walletLog"></div>
+      <div id="walletList"></div>
     </section>
 
-    <!-- 5. Audit & Reset -->
-    <section id="sec-audit" class="panel hidden">
-      <div class="panel-head">
-        <h2>Immutable Audit Log</h2>
-        <button class="btn-ghost" onclick="resetDemo()">Reset Demo Data</button>
+    <!-- Tab 4: Audit & Restore -->
+    <section id="tab-audit" class="panel hidden">
+      <div class="panel-top">
+        <h2>Audit Log &amp; Restore</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <label class="ghost" style="padding:8px 11px;border-radius:11px;border:1px solid var(--line);cursor:pointer;font-size:12px;font-weight:800">
+            Restore JSON <input type="file" accept=".json" hidden onchange="importJson(event)" />
+          </label>
+          <button class="ghost" onclick="resetAll()">Reset</button>
+        </div>
       </div>
       <div id="auditList"></div>
     </section>
   </div>
 
-  <nav class="bottom-dock">
-    <button class="active" data-s="queue" onclick="openSec('queue')">Queue</button>
-    <button data-s="admins" onclick="openSec('admins')">Admins</button>
-    <button data-s="ops" onclick="openSec('ops')">Ops</button>
-    <button data-s="wallet" onclick="openSec('wallet')">Wallet</button>
-    <button data-s="audit" onclick="openSec('audit')">Audit</button>
+  <nav class="dock">
+    <button class="active" data-t="queue" onclick="openTab('queue')">Queue</button>
+    <button data-t="admins" onclick="openTab('admins')">Admins</button>
+    <button data-t="ops" onclick="openTab('ops')">Ops</button>
+    <button data-t="audit" onclick="openTab('audit')">Audit</button>
   </nav>
 
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const STORAGE_KEY = 'sz_master_tier0_v1';
-    const DEFAULT_STATE = {
+    const KEY = 'sz_master_clean_v1';
+    const INIT = {
       lang: 'my',
-      sec: 'queue',
+      tab: 'queue',
       filter: 'all',
-      lockdown: false,
+      locked: false,
       revenue: 1420000,
       profit: 284500,
-      marquee: 'SafeZone VIP — Instant MLBB & PUBG Top-Up',
+      notice: 'SafeZone VIP — Instant Delivery',
       outOfStock: ['PUBG-8100'],
       items: [
-        { id: 'ORD-901', type: 'Order', user: 'Ko Ko (MLBB)', detail: '86 Diamonds', amount: 18500, status: 'pending', escalation: true },
-        { id: 'TOP-412', type: 'Top-Up', user: 'Su Su', detail: 'KPay Slip Verified', amount: 50000, status: 'pending', escalation: false },
-        { id: 'ORD-900', type: 'Order', user: 'Min Thu (PUBG)', detail: '660 UC', amount: 145000, status: 'approved', escalation: false },
-        { id: 'TOP-409', type: 'Top-Up', user: 'Aung', detail: 'Duplicate Slip', amount: 20000, status: 'rejected', escalation: false }
+        { id: 'ORD-901', type: 'Order', user: 'Ko Ko (MLBB)', detail: '86 Diamonds', amount: 18500, status: 'pending', esc: true },
+        { id: 'TOP-412', type: 'Top-Up', user: 'Su Su', detail: 'KPay Slip', amount: 50000, status: 'pending', esc: false },
+        { id: 'ORD-900', type: 'Order', user: 'Min Thu (PUBG)', detail: '660 UC', amount: 145000, status: 'approved', esc: false },
+        { id: 'TOP-409', type: 'Top-Up', user: 'Aung', detail: 'Duplicate Slip', amount: 20000, status: 'rejected', esc: false }
       ],
       admins: [
-        { name: 'Admin 1 (P&L / Ops)', scope: 'Orders, Slips, Refunds', payout: 'Scoped', suspended: false },
-        { name: 'Admin 2 (Support / CS)', scope: 'Chat, Banners, Rules', payout: 'Blocked', suspended: false }
+        { role: 'Admin 1 (P&L / Ops)', scope: 'Orders, Slips', payout: 'Scoped', suspended: false },
+        { role: 'Admin 2 (Support)', scope: 'Chat, Notice', payout: 'Blocked', suspended: false }
       ],
-      walletLogs: [{ user: 'koko@safezone.app', delta: '+25,000 MMK', reason: 'Initial balance' }],
-      audits: [
-        { id: 'AUD-801', time: '15:40', text: 'Tier 0 Master initialized with local auto-save' }
-      ]
+      wallets: [{ user: 'koko@safezone.app', delta: '+25,000 MMK' }],
+      audits: [{ id: 'AUD-101', time: 'Now', text: 'Master Tier 0 ready' }],
+      lastUndo: null
     };
 
-    let state = loadState();
+    let state = load();
 
-    function loadState() {
+    function load() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        return raw ? { ...DEFAULT_STATE, ...JSON.parse(raw) } : structuredClone(DEFAULT_STATE);
-      } catch {
-        return structuredClone(DEFAULT_STATE);
-      }
+        const raw = localStorage.getItem(KEY);
+        return raw ? { ...structuredClone(INIT), ...JSON.parse(raw) } : structuredClone(INIT);
+      } catch { return structuredClone(INIT); }
     }
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} }
 
-    function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
-    }
-
-    function toast(msg) {
+    function showToast(msg, allowUndo = false) {
       const el = document.getElementById('toast');
-      el.textContent = msg;
+      el.innerHTML = `<span>${msg}</span>` + (allowUndo && state.lastUndo ? `<button class="gold" onclick="undoLast()">Undo</button>` : '');
       el.classList.remove('hidden');
-      clearTimeout(toast._t);
-      toast._t = setTimeout(() => el.classList.add('hidden'), 2100);
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 3200);
     }
 
-    function audit(text) {
-      state.audits.unshift({ id: 'AUD-' + Math.floor(802 + Math.random() * 190), time: 'Now', text });
-      saveState();
+    function logAudit(text) {
+      state.audits.unshift({ id: 'AUD-' + Math.floor(200 + Math.random() * 799), time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), text });
+    }
+
+    function openTab(tab) {
+      state.tab = tab;
+      ['queue', 'admins', 'ops', 'audit'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.dock button').forEach(b => b.classList.toggle('active', b.dataset.t === tab));
+      render();
     }
 
     function toggleLang() {
       state.lang = state.lang === 'my' ? 'en' : 'my';
       document.getElementById('langBtn').textContent = state.lang === 'my' ? 'EN' : 'MY';
-      document.getElementById('subHeader').textContent = state.lang === 'my'
-        ? 'အပြည့်အစုံ ထိန်းချုပ်မှု · P&L · Admin 1 & 2 ကြီးကြပ်မှု'
-        : 'Full Override · P&L · Admin 1 & 2 Control';
-      saveState();
-      toast(state.lang === 'my' ? 'မြန်မာဘာသာ' : 'English');
+      document.getElementById('subText').textContent = state.lang === 'my'
+        ? 'Admin 1 & Admin 2 ထက် ပိုမြင့်သော ထိန်းချုပ်မှု'
+        : 'Superior Tier 0 Control over Admin 1 & 2';
+      render();
     }
 
-    function toggleLockdown() {
-      state.lockdown = !state.lockdown;
-      audit(`Lockdown ${state.lockdown ? 'ENABLED' : 'RELEASED'}`);
-      renderAll();
-      toast(state.lockdown ? 'Lockdown ON' : 'Lockdown OFF');
-    }
-
-    function openSec(sec, filter) {
-      state.sec = sec;
-      if (filter) state.filter = filter;
-      ['queue', 'admins', 'ops', 'wallet', 'audit'].forEach(k => {
-        document.getElementById('sec-' + k).classList.toggle('hidden', k !== sec);
-      });
-      document.querySelectorAll('.bottom-dock button').forEach(b => b.classList.toggle('active', b.dataset.s === sec));
-      const map = ['all', 'pending', 'approved', 'rejected'];
-      document.querySelectorAll('.launcher-card').forEach((c, i) => c.classList.toggle('active', sec === 'queue' && map[i] === state.filter));
-      renderAll();
-    }
-
-    function setFilter(f) {
-      state.filter = f;
-      document.querySelectorAll('.filter-pill').forEach(p => {
-        p.className = 'filter-pill' + (p.dataset.f === f ? ' active-' + f : '');
-      });
-      renderQueue();
+    function toggleLock() {
+      state.locked = !state.locked;
+      logAudit(`Lockdown ${state.locked ? 'ON' : 'OFF'}`);
+      render();
+      showToast(state.locked ? 'Lockdown Enabled' : 'Lockdown Released');
     }
 
     function decide(id, status) {
-      if (state.lockdown && status === 'approved') return toast('Lockdown active: release first');
+      if (state.locked && status === 'approved') return showToast('Release lockdown first');
       const it = state.items.find(x => x.id === id);
       if (!it) return;
+      state.lastUndo = { id: it.id, prevStatus: it.status, prevEsc: it.esc, amount: it.amount };
       it.status = status;
-      it.escalation = false;
+      it.esc = false;
       if (status === 'approved') state.profit += Math.round(it.amount * 0.15);
-      audit(`Master ${status.toUpperCase()} ${id}`);
-      renderAll();
-      toast(`${id} → ${status}`);
+      logAudit(`${status.toUpperCase()} ${id}`);
+      render();
+      showToast(`${id} → ${status}`, true);
     }
 
-    function approveAllSafe() {
-      if (state.lockdown) return toast('Lockdown active');
-      let count = 0;
+    function undoLast() {
+      const u = state.lastUndo;
+      if (!u) return;
+      const it = state.items.find(x => x.id === u.id);
+      if (it) {
+        if (it.status === 'approved') state.profit -= Math.round(u.amount * 0.15);
+        it.status = u.prevStatus;
+        it.esc = u.prevEsc;
+      }
+      state.lastUndo = null;
+      logAudit(`UNDO ${u.id}`);
+      render();
+      showToast(`Reverted ${u.id}`);
+    }
+
+    function approveSafe() {
+      if (state.locked) return showToast('Lockdown active');
+      let n = 0;
       state.items.forEach(x => {
-        if (x.status === 'pending' && !x.escalation) {
+        if (x.status === 'pending' && !x.esc) {
           x.status = 'approved';
           state.profit += Math.round(x.amount * 0.15);
-          count++;
+          n++;
         }
       });
-      if (!count) return toast('No non-escalated pending items');
-      audit(`Batch approved ${count} safe pending items`);
-      renderAll();
-      toast(`Approved ${count} items`);
+      if (!n) return showToast('No safe pending items');
+      logAudit(`Approved ${n} safe items`);
+      render();
+      showToast(`Approved ${n} items`);
     }
 
-    function toggleAdmin(i) {
+    function addTestOrder() {
+      const id = 'ORD-' + Math.floor(910 + Math.random() * 89);
+      state.items.unshift({ id, type: 'Order', user: 'Demo User', detail: '250 Diamonds', amount: 45000, status: 'pending', esc: false });
+      logAudit(`Added ${id}`);
+      render();
+      showToast(`Added ${id}`);
+    }
+
+    function toggleAdminSuspend(i) {
       const a = state.admins[i];
       a.suspended = !a.suspended;
-      audit(`${a.suspended ? 'Suspended' : 'Restored'} ${a.name}`);
-      renderAll();
-      toast('Admin status updated');
+      logAudit(`${a.suspended ? 'Suspended' : 'Restored'} ${a.role}`);
+      render();
     }
 
-    function saveMarquee() {
-      state.marquee = document.getElementById('marqueeInput').value.trim() || state.marquee;
-      audit('Updated global marquee notice');
-      saveState();
-      toast('Notice saved');
+    function toggleAdminPayout(i) {
+      const a = state.admins[i];
+      a.payout = a.payout === 'Blocked' ? 'Scoped' : 'Blocked';
+      logAudit(`${a.role} payout → ${a.payout}`);
+      render();
+    }
+
+    function saveNotice() {
+      state.notice = document.getElementById('noticeInput').value.trim() || state.notice;
+      logAudit('Updated notice');
+      render();
+      showToast('Notice saved');
     }
 
     function toggleStock() {
-      const code = document.getElementById('stockInput').value.trim().toUpperCase();
-      if (!code) return;
-      const idx = state.outOfStock.indexOf(code);
-      if (idx >= 0) state.outOfStock.splice(idx, 1);
-      else state.outOfStock.push(code);
-      document.getElementById('stockInput').value = '';
-      audit(`Toggled stock flag: ${code}`);
-      renderAll();
-      toast(`Stock updated: ${code}`);
+      const c = document.getElementById('stockCode').value.trim().toUpperCase();
+      if (!c) return;
+      const i = state.outOfStock.indexOf(c);
+      if (i >= 0) state.outOfStock.splice(i, 1);
+      else state.outOfStock.push(c);
+      document.getElementById('stockCode').value = '';
+      logAudit(`Stock toggle: ${c}`);
+      render();
     }
 
-    function adjustWallet(sign) {
+    function adjWallet(sign) {
       const user = document.getElementById('wUser').value.trim() || 'user@safezone.app';
       const amt = Math.abs(Number(document.getElementById('wAmt').value || 0));
       if (!amt) return;
       const delta = `${sign > 0 ? '+' : '-'}${amt.toLocaleString()} MMK`;
-      state.walletLogs.unshift({ user, delta, reason: 'Tier 0 Override' });
-      audit(`Wallet ${delta} (${user})`);
-      renderAll();
-      toast(`Wallet ${delta}`);
+      state.wallets.unshift({ user, delta });
+      logAudit(`Wallet ${delta} (${user})`);
+      render();
+      showToast(`Wallet ${delta}`);
     }
 
-    function exportBackup() {
+    function exportJson() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url;
-      a.download = 'safezone-master-backup.json';
-      a.click();
+      a.href = url; a.download = 'safezone-master.json'; a.click();
       URL.revokeObjectURL(url);
-      toast('JSON backup downloaded');
+      showToast('Backup downloaded');
     }
 
-    function resetDemo() {
-      localStorage.removeItem(STORAGE_KEY);
-      state = structuredClone(DEFAULT_STATE);
-      renderAll();
-      toast('Demo data reset');
+    function importJson(ev) {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          state = { ...structuredClone(INIT), ...JSON.parse(r.result) };
+          logAudit('Restored JSON backup');
+          render();
+          showToast('Backup restored');
+        } catch { showToast('Invalid JSON'); }
+      };
+      r.readAsText(f);
+    }
+
+    function resetAll() {
+      localStorage.removeItem(KEY);
+      state = structuredClone(INIT);
+      render();
+      showToast('Reset complete');
+    }
+
+    function renderPills() {
+      const counts = {
+        all: state.items.length,
+        pending: state.items.filter(x => x.status === 'pending').length,
+        approved: state.items.filter(x => x.status === 'approved').length,
+        rejected: state.items.filter(x => x.status === 'rejected').length
+      };
+      document.getElementById('pillBar').innerHTML = ['all', 'pending', 'approved', 'rejected'].map(k => `
+        <button class="pill ${state.filter === k ? 'active' : ''}" onclick="state.filter='${k}';render()">${k.toUpperCase()} (${counts[k]})</button>
+      `).join('');
     }
 
     function renderQueue() {
-      const q = (document.getElementById('searchBox').value || '').trim().toLowerCase();
-      const rows = state.items.filter(x => (state.filter === 'all' || x.status === state.filter) && (!q || `${x.id} ${x.user} ${x.detail}`.toLowerCase().includes(q)));
-      document.getElementById('queueList').innerHTML = rows.length ? rows.map(x => `
-        <div class="item card-${x.status}">
+      renderPills();
+      const q = (document.getElementById('qSearch').value || '').trim().toLowerCase();
+      const list = state.items.filter(x => (state.filter === 'all' || x.status === state.filter) && (!q || `${x.id} ${x.user} ${x.detail}`.toLowerCase().includes(q)));
+      document.getElementById('queueList').innerHTML = list.length ? list.map(x => `
+        <div class="row ${x.status}">
           <div>
             <b>${x.id}</b> · ${x.type} · <span style="color:var(--muted)">${x.user}</span>
             <div style="font-size:12px;color:var(--muted)">${x.detail} · <b>${x.amount.toLocaleString()} MMK</b></div>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-            ${x.escalation ? '<span class="status-badge status-rejected">Escalated</span>' : ''}
-            <span class="status-badge status-${x.status}">${x.status}</span>
+            ${x.esc ? '<span class="tag rejected">ESC</span>' : ''}
+            <span class="tag ${x.status}">${x.status}</span>
             ${x.status === 'pending' ? `
-              <button class="btn-emerald" onclick="decide('${x.id}','approved')">Approve</button>
-              <button class="btn-rose" onclick="decide('${x.id}','rejected')">Reject</button>
+              <button class="ok" onclick="decide('${x.id}','approved')">Approve</button>
+              <button class="bad" onclick="decide('${x.id}','rejected')">Reject</button>
             ` : ''}
           </div>
         </div>
       `).join('') : '<p style="color:var(--muted);font-size:12px">No items.</p>';
     }
 
-    function renderAll() {
-      saveState();
-      document.getElementById('lockdownBanner').classList.toggle('active', state.lockdown);
-      document.getElementById('lockdownBtn').textContent = state.lockdown ? 'Lockdown: ON' : 'Lockdown: OFF';
-      document.getElementById('kpiRev').textContent = state.revenue.toLocaleString();
-      document.getElementById('kpiProfit').textContent = '+' + state.profit.toLocaleString();
-      document.getElementById('kpiPending').textContent = state.items.filter(x => x.status === 'pending').length;
-      document.getElementById('kpiEsc').textContent = state.items.filter(x => x.escalation).length;
-      document.getElementById('kpiStock').textContent = state.outOfStock.length;
-      document.getElementById('marqueeInput').value = state.marquee;
+    function render() {
+      save();
+      document.getElementById('lockBar').classList.toggle('on', state.locked);
+      document.getElementById('lockBtn').textContent = state.locked ? 'Lock: ON' : 'Lock: OFF';
+      document.getElementById('kRev').textContent = state.revenue.toLocaleString();
+      document.getElementById('kPro').textContent = '+' + state.profit.toLocaleString();
+      document.getElementById('kPen').textContent = state.items.filter(x => x.status === 'pending').length;
+      document.getElementById('kEsc').textContent = state.items.filter(x => x.esc).length;
+      document.getElementById('noticeInput').value = state.notice;
 
       renderQueue();
 
-      document.getElementById('adminRows').innerHTML = state.admins.map((a, i) => `
+      document.getElementById('adminBody').innerHTML = state.admins.map((a, i) => `
         <tr>
-          <td><b>${a.name}</b></td>
+          <td><b>${a.role}</b></td>
           <td>${a.scope}</td>
-          <td>${state.lockdown ? 'Frozen' : a.payout}</td>
-          <td><span class="status-badge ${a.suspended ? 'status-rejected' : 'status-approved'}">${a.suspended ? 'Suspended' : 'Active'}</span></td>
-          <td><button class="${a.suspended ? 'btn-emerald' : 'btn-rose'}" onclick="toggleAdmin(${i})">${a.suspended ? 'Restore' : 'Suspend'}</button></td>
+          <td>${state.locked ? 'Frozen' : a.payout}</td>
+          <td><span class="tag ${a.suspended ? 'rejected' : 'approved'}">${a.suspended ? 'Suspended' : 'Active'}</span></td>
+          <td style="display:flex;gap:6px">
+            <button class="ghost" onclick="toggleAdminPayout(${i})">Toggle Payout</button>
+            <button class="${a.suspended ? 'ok' : 'bad'}" onclick="toggleAdminSuspend(${i})">${a.suspended ? 'Restore' : 'Suspend'}</button>
+          </td>
         </tr>
       `).join('');
 
-      document.getElementById('stockChips').innerHTML = state.outOfStock.map(code => `
-        <span class="status-badge status-rejected">${code}</span>
-      `).join('') || '<span style="color:var(--muted);font-size:12px">All packages in stock.</span>';
-
-      document.getElementById('walletLog').innerHTML = state.walletLogs.map(w => `
-        <div class="item"><div><b>${w.user}</b> · <span style="color:var(--muted)">${w.reason}</span></div><span class="status-badge status-approved">${w.delta}</span></div>
-      `).join('');
-
-      document.getElementById('auditList').innerHTML = state.audits.map(a => `
-        <div class="item"><div><span style="color:var(--muted)">${a.id}</span> · ${a.text}</div><span style="color:var(--muted);font-size:11px">${a.time}</span></div>
-      `).join('');
+      document.getElementById('stockList').innerHTML = state.outOfStock.map(c => `<span class="tag rejected">${c}</span>`).join('') || '<span style="color:var(--muted);font-size:12px">All in stock</span>';
+      document.getElementById('walletList').innerHTML = state.wallets.map(w => `<div class="row"><b>${w.user}</b><span class="tag approved">${w.delta}</span></div>`).join('');
+      document.getElementById('auditList').innerHTML = state.audits.map(a => `<div class="row"><div><b>${a.id}</b> · ${a.text}</div><span style="color:var(--muted);font-size:11px">${a.time}</span></div>`).join('');
     }
 
-    renderAll();
+    render();
   </script>
 </body>
 </html>
