@@ -1,554 +1,397 @@
 <!DOCTYPE html>
-<html lang="my"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090713"><title>SafeZone Master Admin</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.tailwindcss.com"></script><script src="https://unpkg.com/lucide@latest"></script>
-<style>:root{color-scheme:dark;--bg:#090713;--panel:rgba(23,17,46,.96);--line:rgba(129,140,248,.2);--muted:#aaa3c8;--text:#f5f3ff}*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:radial-gradient(ellipse at 50% -10%,#30205d 0%,#100c20 48%,var(--bg) 82%);color:var(--text);font:13px/1.55 "Noto Sans Myanmar",system-ui,sans-serif}.panel{background:var(--panel);border:1px solid var(--line);box-shadow:0 12px 34px #0005;backdrop-filter:blur(14px)}.muted{color:var(--muted)}input,select,textarea{background:#100c20;border:1px solid var(--line);color:var(--text);outline:none;border-radius:10px;padding:9px;width:100%;min-width:0}input:focus,select:focus,textarea:focus{border-color:#818cf8}.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;padding:9px 12px;font-weight:750;cursor:pointer}.primary{background:linear-gradient(120deg,#4f46e5,#7c3aed);color:white}.soft{background:#21183d;border:1px solid var(--line)}.green{background:#047857;color:white}.red{background:#be123c;color:white}.amber{background:#b45309;color:white}.pill{font-size:10px;padding:3px 8px;border-radius:999px;background:#312653;color:#ddd6fe}.hide{display:none!important}button:disabled{opacity:.5;cursor:not-allowed}.tab{padding:9px 12px;border-radius:10px;background:#17112e;border:1px solid var(--line);white-space:nowrap;cursor:pointer}.tab.active{background:#4f46e5;color:#fff}.item{background:#151027;border:1px solid var(--line);border-radius:13px;padding:12px}.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}@media(max-width:640px){.grid2{grid-template-columns:1fr}}</style></head>
-<body>
-<header class="sticky top-0 z-30 border-b border-indigo-400/15 bg-[#090713]/95 backdrop-blur-xl">
-  <div class="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-3">
-    <div class="flex items-center gap-2">
-      <div class="grid h-9 w-9 place-items-center rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 font-black">SZ</div>
-      <div><b>SAFEZONE <span class="text-cyan-300">MASTER</span></b><div class="text-[10px] muted">Owner / Super Admin Control Center</div></div>
-    </div>
-    <div class="flex items-center gap-2">
-      <span id="who" class="hidden max-w-44 truncate text-[10px] muted sm:block"></span>
-      <button id="lockBtn" class="btn soft hide" title="Lock Session">🔒 Lock</button>
-      <button id="refreshBtn" class="btn soft hide">↻ Refresh</button>
-      <button id="logoutBtn" class="btn soft hide">Logout</button>
-    </div>
-  </div>
-</header>
-
-<main class="mx-auto max-w-7xl space-y-4 px-3 py-4">
-  <!-- Login Gate -->
-  <section id="loginPanel" class="panel mx-auto mt-10 max-w-md rounded-3xl p-6">
-    <div class="mb-5 text-center">
-      <div class="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-cyan-400 to-indigo-600 text-2xl font-black">SZ</div>
-      <h1 class="text-xl font-black">Master Admin Login</h1>
-      <p class="mt-1 text-xs muted">Active Super Admin account ဖြင့်သာ ဝင်နိုင်သည်</p>
-    </div>
-    <form id="loginForm" class="space-y-3">
-      <label class="block text-xs muted">Email<input id="email" type="email" required autocomplete="username" class="mt-1"></label>
-      <label class="block text-xs muted">Password<input id="password" type="password" required autocomplete="current-password" class="mt-1"></label>
-      <button class="btn primary w-full">Login ဝင်မည်</button>
-      <p id="loginError" class="min-h-5 text-xs text-rose-400"></p>
-    </form>
-  </section>
-
-  <!-- Step-up 2FA / Session Verify Gate -->
-  <section id="mfaPanel" class="panel mx-auto mt-10 max-w-md rounded-3xl p-6 hide">
-    <h2 class="text-lg font-black">Master Step-Up Verification</h2>
-    <p class="mt-1 text-xs muted">Session PIN / 6-digit code ထည့်ပြီး Owner Console ကို ဖွင့်ပါ။ (Server-side MFA ကို Supabase Auth MFA ဖြင့် တွဲသုံးပါ)</p>
-    <form id="mfaForm" class="mt-4 space-y-3">
-      <input id="mfaCode" type="password" inputmode="numeric" minlength="6" maxlength="8" placeholder="6-digit Security Code" required>
-      <button class="btn primary w-full">Unlock Console</button>
-      <button type="button" id="mfaSignOut" class="btn soft w-full">Logout</button>
-      <p id="mfaError" class="min-h-5 text-xs text-rose-400"></p>
-    </form>
-  </section>
-
-  <!-- Dashboard -->
-  <section id="dashboard" class="hide space-y-4">
-    <div class="panel rounded-2xl p-4">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <span class="pill">OWNER / SUPER ADMIN</span>
-          <h1 class="mt-2 text-xl font-black">Master Control Center</h1>
-          <p class="text-xs muted">Admins · Security · Finance · Orders · Store · Customers · Database</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <a class="btn soft" target="_blank" rel="noopener" href="https://toby030599-svg.github.io/SafeZoneGamingStoreadmin1/">Admin 1 ↗</a>
-          <a class="btn soft" target="_blank" rel="noopener" href="https://toby030599-svg.github.io/SafeZoneGamingStoreAdmin2/">Admin 2 ↗</a>
-        </div>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-2 gap-2 md:grid-cols-5">
-      <div class="item"><div class="text-[10px] muted">Customers</div><b id="kCustomers" class="text-2xl">—</b></div>
-      <div class="item"><div class="text-[10px] muted">Orders</div><b id="kOrders" class="text-2xl">—</b></div>
-      <div class="item"><div class="text-[10px] muted">Pending Orders</div><b id="kPendingOrders" class="text-2xl text-amber-300">—</b></div>
-      <div class="item"><div class="text-[10px] muted">Pending Deposits</div><b id="kPendingDeposits" class="text-2xl text-cyan-300">—</b></div>
-      <div class="item col-span-2 md:col-span-1"><div class="text-[10px] muted">Est. Profit</div><b id="kProfit" class="text-2xl text-emerald-300">—</b></div>
-    </div>
-
-    <nav id="tabs" class="flex gap-2 overflow-x-auto pb-1">
-      <button class="tab active" data-view="overview">Overview</button>
-      <button class="tab" data-view="orders">Orders</button>
-      <button class="tab" data-view="finance">Deposits & Wallet</button>
-      <button class="tab" data-view="customers">Customers</button>
-      <button class="tab" data-view="packages">Packages & Prices</button>
-      <button class="tab" data-view="store">Store Control</button>
-      <button class="tab" data-view="support">Support Chat</button>
-      <button class="tab" data-view="activity">Security & Logs</button>
-      <button class="tab" data-view="admins">Admin Accounts</button>
-      <button class="tab" data-view="system">DB & System</button>
-    </nav>
-
-    <section id="view-overview" class="view space-y-3">
-      <div class="grid gap-3 md:grid-cols-2">
-        <div class="panel rounded-2xl p-4"><h2 class="font-black">Admin Online Status</h2><div id="overviewPresence" class="mt-3 space-y-2 muted">Loading…</div></div>
-        <div class="panel rounded-2xl p-4"><h2 class="font-black">Latest Admin Activity</h2><div id="overviewActivity" class="mt-3 space-y-2 muted">Loading…</div></div>
-      </div>
-      <div class="panel rounded-2xl p-4">
-        <h2 class="font-black">Google Sheet Price Sync</h2>
-        <p id="priceSyncText" class="mt-2 text-xs muted">Checking sync status…</p>
-        <p class="mt-2 text-[11px] text-amber-300">ဈေးနှုန်းကို client UI မှ တိုက်ရိုက်မပြင်ပါ။ Google Sheet → Supabase Sync မှသာ ပြောင်းလဲမည်။</p>
-      </div>
-    </section>
-
-    <section id="view-orders" class="view hide space-y-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="font-black">All Orders</h2>
-        <div class="flex gap-2">
-          <select id="orderStatusFilter" class="w-36"><option value="">All Status</option><option value="pending">pending</option><option value="approved">approved</option><option value="completed">completed</option><option value="rejected">rejected</option></select>
-          <input id="orderSearch" class="w-56" placeholder="Order / UID / Player ID">
-        </div>
-      </div>
-      <div id="orderList" class="grid gap-2 md:grid-cols-2"></div>
-    </section>
-
-    <section id="view-finance" class="view hide space-y-3">
-      <div class="grid gap-2 sm:grid-cols-3">
-        <div class="item"><div class="text-[10px] muted">Approved Deposits</div><b id="fApprovedDep" class="text-lg text-cyan-300">—</b></div>
-        <div class="item"><div class="text-[10px] muted">Order Revenue</div><b id="fRevenue" class="text-lg">—</b></div>
-        <div class="item"><div class="text-[10px] muted">Tracked Wallets</div><b id="fWalletCount" class="text-lg text-emerald-300">—</b></div>
-      </div>
-      <div><h2 class="font-black">Deposits</h2><div id="depositList" class="mt-2 grid gap-2 md:grid-cols-2"></div></div>
-      <div class="panel rounded-2xl p-4">
-        <h2 class="font-black">Wallet Adjustment (Reason Required)</h2>
-        <form id="walletForm" class="mt-2 grid gap-2 sm:grid-cols-4">
-          <input id="walletUid" placeholder="Customer UID" required>
-          <input id="walletAmount" type="number" step="0.01" placeholder="Amount (+ / -)" required>
-          <input id="walletNote" placeholder="အကြောင်းပြချက် (mandatory)" required>
-          <button class="btn primary">Apply Wallet</button>
-        </form>
-        <div id="walletList" class="mt-3 space-y-1"></div>
-      </div>
-    </section>
-
-    <section id="view-customers" class="view hide space-y-3">
-      <div class="flex items-center justify-between gap-2"><h2 class="font-black">Customer Accounts</h2><input id="customerSearch" class="max-w-xs" placeholder="Name / Email / UID"></div>
-      <div id="customerList" class="grid gap-2 md:grid-cols-2"></div>
-      <div class="panel rounded-2xl p-4"><h3 class="font-black">Account Requests</h3><div id="requestList" class="mt-2 space-y-2"></div></div>
-    </section>
-
-    <section id="view-packages" class="view hide space-y-3">
-      <div class="panel rounded-2xl p-4"><h2 class="font-black">Google Sheet Price Overview</h2><p class="text-[11px] muted">Cost / Profit / Selling Price — Read only. Package ပုံနှင့် Active/Pause ကိုသာ ပြင်နိုင်သည်။</p></div>
-      <div id="packageList" class="grid gap-2 md:grid-cols-2"></div>
-    </section>
-
-    <section id="view-store" class="view hide space-y-3">
-      <div class="grid gap-3 md:grid-cols-2">
-        <div class="panel rounded-2xl p-4"><h2 class="font-black">Games</h2><div id="gameList" class="mt-2 space-y-2"></div></div>
-        <div class="panel rounded-2xl p-4">
-          <h2 class="font-black">Payment Methods</h2>
-          <form id="paymentForm" class="mt-2 space-y-2">
-            <select id="payMethod"><option value="KPAY">KPay</option><option value="WAVEPAY">WavePay</option></select>
-            <input id="payName" placeholder="Account name"><input id="payNumber" placeholder="Account number">
-            <input id="payQr" placeholder="QR image URL (optional)"><input id="payLogo" placeholder="Payment logo URL (optional)">
-            <input id="payQrFile" type="file" accept="image/png,image/jpeg,image/webp" class="text-[10px]">
-            <input id="payLogoFile" type="file" accept="image/png,image/jpeg,image/webp" class="text-[10px]">
-            <label class="flex items-center gap-2 text-xs"><input id="payActive" type="checkbox" checked class="!w-auto"> Active</label>
-            <button class="btn primary w-full">Save Payment Method</button>
-          </form>
-          <div id="paymentList" class="mt-3 space-y-2"></div>
-        </div>
-      </div>
-      <div class="grid gap-3 md:grid-cols-2">
-        <div class="panel rounded-2xl p-4"><h2 class="font-black">Banners</h2><form id="bannerForm" class="mt-2 space-y-2"><input id="bannerTitle" placeholder="Banner title"><input id="bannerSubtitle" placeholder="Subtitle"><input id="bannerUrl" placeholder="HTTPS image URL"><button class="btn primary w-full">Add Banner</button></form><div id="bannerList" class="mt-3 space-y-2"></div></div>
-        <div class="panel rounded-2xl p-4"><h2 class="font-black">Promotions / Giveaway</h2><form id="promoForm" class="mt-2 space-y-2"><input id="promoTitle" placeholder="Post title" required><input id="promoImage" placeholder="HTTPS image URL"><textarea id="promoDesc" rows="2" placeholder="Description"></textarea><label class="flex items-center gap-2 text-xs"><input id="promoActive" type="checkbox" checked class="!w-auto"> Active</label><button class="btn primary w-full">Add Promotion</button></form><div id="promoList" class="mt-3 space-y-2"></div></div>
-      </div>
-      <div class="grid gap-3 md:grid-cols-2">
-        <div class="panel rounded-2xl p-4"><h2 class="font-black">Alerts / Announcements</h2><form id="alertForm" class="mt-2 space-y-2"><input id="alertTitle" placeholder="Alert title" required><textarea id="alertBody" rows="3" placeholder="Message" required></textarea><select id="alertType"><option value="info">Info</option><option value="warning">Warning</option><option value="promo">Promo</option></select><button class="btn primary w-full">Send Alert</button></form><div id="alertList" class="mt-3 space-y-2"></div></div>
-        <div class="panel rounded-2xl p-4">
-          <h2 class="font-black">Store Configuration</h2>
-          <label class="mt-2 flex items-center gap-2 text-xs"><input id="maintActive" type="checkbox" class="!w-auto"> Maintenance Mode (Stop new orders)</label>
-          <textarea id="maintMessage" rows="2" placeholder="Maintenance message" class="mt-1"></textarea>
-          <button id="saveMaint" class="btn primary mt-2 w-full">Save Maintenance</button>
-          <hr class="my-4 border-indigo-400/15">
-          <h3 class="font-bold">Support Links</h3>
-          <input id="contactTg" class="mt-2" placeholder="Telegram Channel URL"><input id="contactTgAdmin" class="mt-2" placeholder="Telegram Admin URL">
-          <input id="contactFb" class="mt-2" placeholder="Facebook URL"><input id="contactViber" class="mt-2" placeholder="Viber number"><input id="contactTikTok" class="mt-2" placeholder="TikTok URL">
-          <button id="saveContacts" class="btn primary mt-2 w-full">Save Contacts</button>
-        </div>
-      </div>
-      <div class="panel rounded-2xl p-4"><h2 class="font-black">Out of Stock</h2><form id="oosForm" class="mt-2 grid gap-2 sm:grid-cols-3"><select id="oosGame"><option>MLBB</option><option>PUBG</option></select><input id="oosName" placeholder="Package name" required><button class="btn amber">Mark Out of Stock</button></form><div id="oosList" class="mt-2 space-y-2"></div></div>
-    </section>
-
-    <section id="view-support" class="view hide space-y-3">
-      <div class="grid gap-3 md:grid-cols-3">
-        <div class="panel rounded-2xl p-3"><input id="chatSearch" placeholder="Customer ရှာရန်"><div id="chatUsers" class="mt-2 max-h-[60vh] space-y-1 overflow-y-auto"></div></div>
-        <div class="panel flex min-h-[420px] flex-col rounded-2xl p-3 md:col-span-2">
-          <div class="border-b border-indigo-400/15 pb-2"><b id="chatTitle">Customer ကိုရွေးပါ</b><div id="chatUid" class="text-[10px] muted"></div></div>
-          <div id="chatMessages" class="flex-1 space-y-2 overflow-y-auto py-3"></div>
-          <form id="chatForm" class="flex gap-2"><input id="chatText" placeholder="စာပြန်ရန်…"><button class="btn primary">Send</button></form>
-        </div>
-      </div>
-    </section>
-
-    <section id="view-activity" class="view hide space-y-3">
-      <div class="grid gap-3 md:grid-cols-2">
-        <div class="panel rounded-2xl p-4"><h2 class="font-black">Admin Online / Last Seen</h2><div id="presenceList" class="mt-3 space-y-2"></div></div>
-        <div class="panel rounded-2xl p-4"><h2 class="font-black">Audit & Activity Log</h2><div id="activityList" class="mt-3 max-h-[70vh] space-y-2 overflow-y-auto"></div></div>
-      </div>
-    </section>
-
-    <section id="view-admins" class="view hide space-y-3">
-      <div class="panel rounded-2xl p-4">
-        <h2 class="font-black">Admin Accounts (Immutability Protected)</h2>
-        <p class="text-[11px] muted">Super Admin (Owner) account ကို UI/RPC မှ မပြင်နိုင်ပါ။ Admin 1 / Admin 2 role & status ကိုသာ ထိန်းချုပ်နိုင်သည်။</p>
-        <div id="adminList" class="mt-3 space-y-2"></div>
-      </div>
-    </section>
-
-    <section id="view-system" class="view hide space-y-3">
-      <div class="grid gap-3 md:grid-cols-2">
-        <div class="panel rounded-2xl p-4 space-y-2 text-xs">
-          <h2 class="font-black">Supabase & Realtime Health</h2>
-          <div>Project URL: <span class="muted break-all">https://czxrvgeqmrhtvusmqgmd.supabase.co</span></div>
-          <div>Active Realtime Channels: <b id="sysChannels">0</b></div>
-          <div>Storage Buckets Used: <span class="muted">store-media, payment-slips</span></div>
-          <button id="exportConfigBtn" class="btn soft mt-2">Export Config Snapshot (JSON)</button>
-        </div>
-        <div class="panel rounded-2xl p-4 space-y-1 text-xs">
-          <h2 class="font-black">Security & RLS Checklist</h2>
-          <p class="muted">• Verify <code>profiles.role = 'super_admin'</code> server-side in RLS & RPCs.</p>
-          <p class="muted">• Enable Supabase Auth MFA (TOTP) for Owner accounts.</p>
-          <p class="muted">• Keep <code>payment-slips</code> bucket private (signed URLs only).</p>
-          <p class="muted">• Block role escalation to <code>super_admin</code> inside <code>master_set_admin_account</code>.</p>
-        </div>
-      </div>
-    </section>
-  </section>
-</main>
-
-<!-- Double Confirmation Modal -->
-<div id="confirmBackdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 p-4">
-  <div class="panel w-full max-w-md rounded-2xl p-5 space-y-3">
-    <h3 id="confirmTitle" class="text-base font-black">Confirm Critical Action</h3>
-    <p id="confirmDesc" class="text-xs muted"></p>
-    <input id="confirmReason" placeholder="Audit Log အတွက် အကြောင်းပြချက် (min 3 chars)" required>
-    <div class="flex justify-end gap-2">
-      <button id="confirmCancel" type="button" class="btn soft">Cancel</button>
-      <button id="confirmOk" type="button" class="btn red">Confirm & Execute</button>
-    </div>
-  </div>
-</div>
-
-<div id="toast" class="fixed bottom-4 left-1/2 z-50 hidden -translate-x-1/2 rounded-xl border border-indigo-300/20 bg-[#21183d] px-4 py-3 text-xs shadow-xl"></div>
-
-<script>
-const SUPABASE_URL='https://czxrvgeqmrhtvusmqgmd.supabase.co';
-const SUPABASE_ANON_KEY='sb_publishable_h-rq2DAAldgDvjOd4XHnuA_Lppmm6dg';
-const MASTER_MFA_PIN='202600'; // Replace with server-side MFA/Edge Function check in production
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
-const $=id=>document.getElementById(id);
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=v=>Number(v||0).toLocaleString()+' Ks';
-const fmt=v=>v?new Date(v).toLocaleString():'—';
-
-let user=null,profile=null,channels=[],heartbeat=null,selectedChat=null,pendingConfirm=null;
-const S={customers:[],admins:[],orders:[],deposits:[],wallets:[],packages:[],games:[],chats:[],requests:[],banners:[],promos:[],alerts:[],payments:[],config:[],oos:[],presence:[],activity:[]};
-
-function toast(m){$('toast').textContent=m;$('toast').classList.remove('hidden');clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').classList.add('hidden'),3000)}
-function setAuthUi(state){
-  const isDash=state==='dashboard';
-  $('loginPanel').classList.toggle('hide',state!=='login');
-  $('mfaPanel').classList.toggle('hide',state!=='mfa');
-  $('dashboard').classList.toggle('hide',!isDash);
-  $('lockBtn').classList.toggle('hide',!isDash);
-  $('refreshBtn').classList.toggle('hide',!isDash);
-  $('logoutBtn').classList.toggle('hide',state==='login');
-}
-
-function confirmAction({title,desc,onConfirm}){
-  pendingConfirm=onConfirm;
-  $('confirmTitle').textContent=title;
-  $('confirmDesc').textContent=desc;
-  $('confirmReason').value='';
-  $('confirmBackdrop').classList.remove('hidden');
-  $('confirmBackdrop').classList.add('flex');
-  $('confirmReason').focus();
-}
-function closeConfirm(){pendingConfirm=null;$('confirmBackdrop').classList.add('hidden');$('confirmBackdrop').classList.remove('flex')}
-$('confirmCancel').onclick=closeConfirm;
-$('confirmOk').onclick=async()=>{
-  const reason=$('confirmReason').value.trim();
-  if(reason.length<3)return toast('အကြောင်းပြချက် (min 3 chars) ထည့်ပါ။');
-  const fn=pendingConfirm;
-  closeConfirm();
-  try{await fn(reason)}catch(err){toast(err.message||String(err))}
-};
-
-async function writeAudit(action,entity,targetId,summary){
-  if(!user)return;
-  await sb.from('admin_activity_logs').insert({
-    actor_id:user.id,actor_email:profile?.email||user.email,actor_role:'super_admin',
-    action,entity,summary:`[${targetId||'-'}] ${summary}`
-  }).catch(()=>{});
-}
-
-async function verify(){
-  const {data:{session},error}=await sb.auth.getSession();
-  if(error)throw error;
-  if(!session){setAuthUi('login');return}
-  user=session.user;
-  const {data:p,error:e}=await sb.from('profiles').select('id,email,display_name,role,status').eq('id',user.id).single();
-  if(e)throw e;
-  if(!p||p.role!=='super_admin'||p.status!=='active'){await sb.auth.signOut();throw Error('Active Super Admin ခွင့်ပြုချက်မရှိပါ။')}
-  profile=p;$('who').textContent=p.display_name||p.email||user.email;
-  const unlocked=sessionStorage.getItem('sz_master_mfa')==='1';
-  if(!unlocked){setAuthUi('mfa');return}
-  setAuthUi('dashboard');
-  await startPresence();await loadAll();subscribe();
-}
-
-async function startPresence(){
-  const beat=async()=>{const {error}=await sb.from('admin_presence').upsert({user_id:user.id,role:'super_admin',page:'Master Admin',last_seen_at:new Date().toISOString()},{onConflict:'user_id'});if(error)console.warn(error.message)};
-  await beat();if(heartbeat)clearInterval(heartbeat);heartbeat=setInterval(beat,30000);
-}
-
-async function loadAll(){
-  const jobs={
-    customers:()=>sb.from('profiles').select('id,email,display_name,role,status,created_at').eq('role','customer').order('created_at',{ascending:false}).limit(500),
-    admins:()=>sb.from('profiles').select('id,email,display_name,role,status,created_at').in('role',['super_admin','admin1','admin2']).order('created_at'),
-    orders:()=>sb.from('admin_orders').select('*').order('created_at',{ascending:false}).limit(500),
-    deposits:()=>sb.from('deposits').select('*').order('created_at',{ascending:false}).limit(500),
-    wallets:()=>sb.from('wallets').select('user_id,balance,updated_at').order('updated_at',{ascending:false}).limit(100),
-    packages:()=>sb.from('admin_game_packages').select('*').order('game_key').order('sort_order'),
-    games:()=>sb.from('games').select('*').order('sort_order'),
-    chats:()=>sb.from('chat_messages').select('*').order('created_at').limit(1500),
-    requests:()=>sb.from('account_requests').select('*').order('created_at',{ascending:false}).limit(300),
-    banners:()=>sb.from('banners').select('*').order('created_at',{ascending:false}),
-    promos:()=>sb.from('giveaway_posts').select('*').order('created_at',{ascending:false}),
-    alerts:()=>sb.from('alerts').select('*').order('created_at',{ascending:false}),
-    payments:()=>sb.from('payment_methods').select('*').order('method'),
-    config:()=>sb.from('store_config').select('*'),
-    oos:()=>sb.from('out_of_stock_packages').select('*').order('created_at',{ascending:false}),
-    presence:()=>sb.from('admin_presence').select('*').order('last_seen_at',{ascending:false}),
-    activity:()=>sb.from('admin_activity_logs').select('*').order('created_at',{ascending:false}).limit(120)
-  };
-  const results=await Promise.all(Object.entries(jobs).map(async([k,fn])=>[k,await fn()]));
-  const failures=[];
-  for(const [k,r] of results){if(r.error){S[k]=[];failures.push(k+': '+r.error.message)}else S[k]=r.data||[]}
-  renderAll();
-  if(failures.length)toast('အချို့ data မရပါ: '+failures.join(' | '));
-}
-
-function subscribe(){
-  channels.forEach(c=>sb.removeChannel(c));channels=[];
-  const tables=['orders','deposits','wallets','profiles','game_packages','games','chat_messages','account_requests','banners','giveaway_posts','alerts','payment_methods','store_config','out_of_stock_packages','admin_presence','admin_activity_logs'];
-  for(const t of tables){
-    const ch=sb.channel('master-'+t).on('postgres_changes',{event:'*',schema:'public',table:t},()=>loadAll().catch(e=>toast(e.message))).subscribe();
-    channels.push(ch);
-  }
-  $('sysChannels').textContent=String(channels.length);
-}
-
-function switchView(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hide',x.id!=='view-'+v));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.view===v))}
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchView(b.dataset.view));
-
-function renderAll(){
-  const pendingO=S.orders.filter(x=>x.status==='pending').length;
-  const pendingD=S.deposits.filter(x=>x.status==='pending').length;
-  const rev=S.orders.filter(x=>x.status!=='rejected').reduce((a,b)=>a+Number(b.price||0),0);
-  const cost=S.orders.filter(x=>x.status!=='rejected').reduce((a,b)=>a+Number(b.cost||0),0);
-  const depOk=S.deposits.filter(x=>x.status==='approved').reduce((a,b)=>a+Number(b.amount||0),0);
-  $('kCustomers').textContent=S.customers.length;$('kOrders').textContent=S.orders.length;$('kPendingOrders').textContent=pendingO;$('kPendingDeposits').textContent=pendingD;$('kProfit').textContent=money(rev-cost);
-  $('fApprovedDep').textContent=money(depOk);$('fRevenue').textContent=money(rev);$('fWalletCount').textContent=String(S.wallets.length);
-  renderOrders();renderDeposits();renderWallets();renderCustomers();renderPackages();renderGames();renderPayments();renderBanners();renderPromos();renderAlerts();renderOos();renderChats();renderPresence();renderActivity();renderAdmins();renderConfig();
-  const ps=S.config.find(x=>x.key==='price_sync')?.value?.synced_at;
-  $('priceSyncText').textContent=ps?'နောက်ဆုံး Sync: '+fmt(ps):'Price Sheet Sync မှတ်တမ်း မတွေ့သေးပါ။';
-}
-
-function renderOrders(){
-  const q=($('orderSearch')?.value||'').toLowerCase();
-  const st=$('orderStatusFilter')?.value||'';
-  const list=S.orders.filter(o=>(!st||o.status===st)&&[o.id,o.user_id,o.game,o.package_name,o.player_id,o.server_id].join(' ').toLowerCase().includes(q));
-  $('orderList').innerHTML=list.map(o=>`<article class="item space-y-2"><div class="flex justify-between gap-2"><b>${esc(o.game)} · ${esc(o.package_name)}</b><span class="pill">${esc(o.status)}</span></div><div class="text-[11px] muted break-all">UID ${esc(o.user_id)} · ${esc(o.id)}</div><div class="grid2 text-xs"><span>Player: ${esc(o.player_id)}</span><span>Server: ${esc(o.server_id||'—')}</span><span>Category: ${esc(o.server_key||'—')}</span><span>Quantity: ${esc(o.quantity)}</span></div><div class="flex flex-wrap gap-3 text-xs"><b class="text-cyan-300">Sell ${money(o.price)}</b><b class="text-amber-300">Cost ${money(o.cost)}</b><b class="text-emerald-300">Profit ${money(Number(o.price)-Number(o.cost))}</b></div>${o.status==='pending'?`<input data-order-note="${esc(o.id)}" placeholder="မှတ်ချက်"><div class="flex gap-2"><button class="btn green flex-1" data-order-action="approved" data-id="${esc(o.id)}">Approve</button><button class="btn red flex-1" data-order-action="rejected" data-id="${esc(o.id)}">Reject & Refund</button></div>`:''}${o.status==='approved'?`<input data-complete-note="${esc(o.id)}" placeholder="Completion note"><button class="btn primary w-full" data-complete="${esc(o.id)}">Mark Completed</button>`:''}${o.admin_note?`<p class="text-[11px] muted">Note: ${esc(o.admin_note)}</p>`:''}</article>`).join('')||'<p class="muted">Order မရှိသေးပါ။</p>';
-}
-function renderDeposits(){$('depositList').innerHTML=S.deposits.map(d=>`<article class="item space-y-2"><div class="flex justify-between"><b>${money(d.amount)} · ${esc(d.payment_method)}</b><span class="pill">${esc(d.status)}</span></div><div class="text-[11px] muted break-all">${esc(d.user_id)} · ${esc(d.transaction_id||'')}</div><button class="btn soft" data-slip="${esc(d.id)}">View Slip</button>${d.status==='pending'?`<input data-dep-note="${esc(d.id)}" placeholder="မှတ်ချက်"><div class="flex gap-2"><button class="btn green flex-1" data-dep-action="approved" data-id="${esc(d.id)}">Approve</button><button class="btn red flex-1" data-dep-action="rejected" data-id="${esc(d.id)}">Reject</button></div>`:''}</article>`).join('')||'<p class="muted">Deposit မရှိသေးပါ။</p>'}
-function renderWallets(){$('walletList').innerHTML=S.wallets.slice(0,30).map(w=>`<div class="flex justify-between gap-2 border-b border-indigo-400/10 py-1 text-[11px]"><span class="truncate">${esc(w.user_id)}</span><b>${money(w.balance)}</b></div>`).join('')}
-function renderCustomers(){const q=($('customerSearch')?.value||'').toLowerCase();$('customerList').innerHTML=S.customers.filter(c=>[c.id,c.email,c.display_name].join(' ').toLowerCase().includes(q)).map(c=>`<article class="item space-y-2"><div class="flex justify-between gap-2"><b>${esc(c.display_name||c.email||c.id)}</b><span class="pill">${esc(c.status)}</span></div><div class="break-all text-[10px] muted">${esc(c.email)} · ${esc(c.id)}</div><div class="flex flex-wrap gap-2">${c.status==='pending'?`<button class="btn green" data-customer="active" data-id="${esc(c.id)}">Approve</button><button class="btn red" data-customer="rejected" data-id="${esc(c.id)}">Reject</button>`:''}${['active','banned'].includes(c.status)?`<button class="btn ${c.status==='active'?'red':'green'}" data-customer="${c.status==='active'?'banned':'active'}" data-id="${esc(c.id)}">${c.status==='active'?'Ban':'Unban'}</button>`:''}<select data-promote-role="${esc(c.id)}"><option value="customer">Customer</option><option value="admin1">Make Admin 1</option><option value="admin2">Make Admin 2</option></select><button class="btn soft" data-promote-user="${esc(c.id)}">Save Role</button></div></article>`).join('')||'<p class="muted">Customer မတွေ့ပါ။</p>';$('requestList').innerHTML=S.requests.map(r=>`<div class="item text-xs"><b>${esc(r.type)} · ${esc(r.user_name)}</b><p class="muted">${esc(r.detail)}</p><span class="pill">${esc(r.status)}</span>${r.status==='pending'?`<div class="mt-2 flex gap-2"><button class="btn green" data-request="approved" data-id="${esc(r.id)}">Approve</button><button class="btn red" data-request="rejected" data-id="${esc(r.id)}">Reject</button></div>`:''}</div>`).join('')||'<p class="muted">Request မရှိပါ။</p>'}
-function renderPackages(){$('packageList').innerHTML=S.packages.map(p=>`<article class="item space-y-2"><div class="flex justify-between gap-2"><b>${esc(p.game_key)} · ${esc(p.server_key||'global-server')} · ${esc(p.name)}</b><span class="pill">${p.active?'Active':'Paused'}</span></div><div class="flex flex-wrap gap-3 text-xs"><span class="text-cyan-300">Sell ${money(p.price)}</span><span class="text-amber-300">Cost ${money(p.cost)}</span><span class="text-emerald-300">Profit ${money(p.source_profit??(Number(p.price)-Number(p.cost)))}</span></div><div class="text-[10px] muted">Google Sheet Managed · ဈေးနှုန်း Read-only</div><div class="flex flex-wrap gap-2"><button class="btn ${p.active?'amber':'green'}" data-pkg-toggle="${esc(p.id)}">${p.active?'Pause':'Enable'}</button><input data-pkg-image="${esc(p.id)}" type="url" placeholder="Package image HTTPS URL" class="flex-1"><button class="btn soft" data-pkg-save-image="${esc(p.id)}">Save URL</button><input data-pkg-file="${esc(p.id)}" type="file" accept="image/png,image/jpeg,image/webp" class="text-[10px]"><button class="btn soft" data-pkg-upload="${esc(p.id)}">Upload</button></div></article>`).join('')||'<p class="muted">Package မရှိသေးပါ။</p>'}
-function renderGames(){$('gameList').innerHTML=S.games.map(g=>`<div class="item flex items-center justify-between gap-2"><div><b>${esc(g.title)}</b><div class="text-[10px] muted">${esc(g.key)} · ${g.active?'Active':'Paused'}</div><input data-game-logo="${esc(g.id)}" type="file" accept="image/png,image/jpeg,image/webp" class="mt-1 text-[10px]"></div><div class="flex flex-col gap-1"><button class="btn ${g.active?'amber':'green'}" data-game-toggle="${esc(g.id)}">${g.active?'Pause':'Enable'}</button><button class="btn soft" data-game-logo-upload="${esc(g.id)}">Upload Logo</button></div></div>`).join('')}
-function renderPayments(){$('paymentList').innerHTML=S.payments.map(p=>`<div class="item text-xs"><b>${esc(p.method)}</b> · ${esc(p.account_name)} · ${esc(p.account_number)} · ${p.active?'Active':'Paused'}<button class="btn soft ml-2" data-pay-edit="${esc(p.method)}">Edit</button></div>`).join('')}
-function renderBanners(){$('bannerList').innerHTML=S.banners.map(b=>`<div class="item flex justify-between gap-2 text-xs"><span>${esc(b.title||'Banner')} · ${b.active?'Active':'Paused'}</span><button class="btn soft" data-banner-toggle="${esc(b.id)}">${b.active?'Pause':'Enable'}</button></div>`).join('')}
-function renderPromos(){$('promoList').innerHTML=S.promos.map(p=>`<div class="item flex justify-between gap-2 text-xs"><span>${esc(p.title)} · ${p.active?'Active':'Paused'}</span><button class="btn soft" data-promo-toggle="${esc(p.id)}">${p.active?'Pause':'Enable'}</button></div>`).join('')}
-function renderAlerts(){$('alertList').innerHTML=S.alerts.slice(0,20).map(a=>`<div class="item text-xs"><b>${esc(a.title)}</b><p class="muted">${esc(a.body)}</p></div>`).join('')}
-function renderOos(){$('oosList').innerHTML=S.oos.map(o=>`<div class="item flex justify-between gap-2 text-xs"><b>${esc(o.game)} · ${esc(o.package_name)}</b><button class="btn green" data-restock="${esc(o.id)}">Restock</button></div>`).join('')}
-function renderChats(){const users=[...new Set(S.chats.map(m=>m.user_id))];$('chatUsers').innerHTML=users.map(uid=>{const c=S.customers.find(x=>x.id===uid);return `<button class="item block w-full text-left text-xs" data-chat-user="${esc(uid)}">${esc(c?.display_name||c?.email||uid)}</button>`}).join('')||'<p class="muted text-xs">Chat မရှိသေးပါ။</p>';if(selectedChat)showChat()}
-function showChat(){const c=S.customers.find(x=>x.id===selectedChat);$('chatTitle').textContent=c?.display_name||c?.email||'Customer';$('chatUid').textContent=selectedChat;const ms=S.chats.filter(m=>m.user_id===selectedChat);$('chatMessages').innerHTML=ms.map(m=>`<div class="rounded-xl ${m.sender==='customer'?'bg-[#21183d]':'bg-indigo-950'} p-2 text-xs"><b>${esc(m.sender)}</b><p>${esc(m.message)}</p><small class="muted">${fmt(m.created_at)}</small></div>`).join('');$('chatMessages').scrollTop=$('chatMessages').scrollHeight}
-function renderPresence(){const html=S.presence.map(p=>{const online=Date.now()-new Date(p.last_seen_at).getTime()<90000;return `<div class="item flex justify-between gap-2 text-xs"><div><b>${esc(p.page||p.role)}</b><div class="muted">${esc(p.role)} · ${fmt(p.last_seen_at)}</div></div><span class="pill ${online?'text-emerald-300':'text-rose-300'}">${online?'ONLINE':'OFFLINE'}</span></div>`}).join('')||'<p class="muted">Presence မရသေးပါ။</p>';$('presenceList').innerHTML=html;$('overviewPresence').innerHTML=html}
-function activityCards(rows){return rows.map(a=>`<div class="item text-xs"><div class="flex justify-between gap-2"><b>${esc(a.actor_email||a.actor_role||'System')}</b><small class="muted">${fmt(a.created_at)}</small></div><div>${esc(a.action)} · ${esc(a.entity)}</div><p class="muted">${esc(a.summary||'')}</p></div>`).join('')||'<p class="muted">Audit log မရှိသေးပါ။</p>'}
-function renderActivity(){$('activityList').innerHTML=activityCards(S.activity);$('overviewActivity').innerHTML=activityCards(S.activity.slice(0,3))}
-function renderAdmins(){$('adminList').innerHTML=S.admins.map(a=>`<div class="item space-y-2 text-xs"><div class="flex flex-wrap justify-between gap-2"><div><b>${esc(a.display_name||a.email)}</b><div class="muted">${esc(a.email)}</div><div class="text-[10px] muted break-all">${esc(a.id)}</div></div><div><span class="pill">${esc(a.role)}</span> <span class="pill">${esc(a.status)}</span></div></div>${a.role==='super_admin'?'<div class="text-[10px] text-cyan-300">Protected Owner Account — cannot be modified here.</div>':`<div class="grid grid-cols-1 gap-2 sm:grid-cols-3"><select data-admin-role="${esc(a.id)}"><option value="admin1" ${a.role==='admin1'?'selected':''}>Admin 1</option><option value="admin2" ${a.role==='admin2'?'selected':''}>Admin 2</option><option value="customer" ${a.role==='customer'?'selected':''}>Customer</option></select><select data-admin-status="${esc(a.id)}"><option value="active" ${a.status==='active'?'selected':''}>Active</option><option value="banned" ${a.status==='banned'?'selected':''}>Banned</option></select><button class="btn soft" data-admin-save="${esc(a.id)}">Save Role / Status</button></div>`}</div>`).join('')}
-function renderConfig(){const c=Object.fromEntries(S.config.map(x=>[x.key,x.value]));const m=c.maintenance||{};$('maintActive').checked=!!m.active;$('maintMessage').value=m.message||'';const co=c.contacts||{};$('contactTg').value=co.tgChannel||'';$('contactTgAdmin').value=co.tgAccount||'';$('contactFb').value=co.fbPage||'';$('contactViber').value=co.viberNumber||'';$('contactTikTok').value=co.tiktokLink||''}
-
-async function uploadStoreImage(file,prefix){
-  if(!file)return null;
-  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024)throw Error('PNG/JPG/WEBP ပုံသာ၊ 10MB အောက်သာ တင်နိုင်သည်။');
-  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
-  const path=`${prefix}/${crypto.randomUUID()}.${ext}`;
-  const {error}=await sb.storage.from('store-media').upload(path,file,{contentType:file.type,upsert:false});
-  if(error)throw error;
-  return sb.storage.from('store-media').getPublicUrl(path).data.publicUrl;
-}
-
-document.addEventListener('click',async e=>{
-  const b=e.target.closest('button');if(!b)return;
-  try{
-    if(b.dataset.orderAction){
-      const id=b.dataset.id,status=b.dataset.orderAction,note=$(`[data-order-note="${CSS.escape(id)}"]`)?.value||'';
-      confirmAction({title:`Order ${status.toUpperCase()}`,desc:`Order ${id} ကို ${status} လုပ်မည်လား?`,onConfirm:async reason=>{
-        const {error}=await sb.rpc('admin_review_order',{p_order_id:id,p_status:status,p_note:`${note} [Reason: ${reason}]`.trim()});
-        if(error)throw error;await writeAudit('order_'+status,'orders',id,reason);toast('Order updated');await loadAll();
-      }});
-    }else if(b.dataset.complete){
-      const id=b.dataset.complete,note=$(`[data-complete-note="${CSS.escape(id)}"]`)?.value||'';
-      const {error}=await sb.rpc('admin_complete_order',{p_order_id:id,p_note:note});
-      if(error)throw error;await writeAudit('order_completed','orders',id,note||'completed');toast('Order completed');await loadAll();
-    }else if(b.dataset.depAction){
-      const id=b.dataset.id,status=b.dataset.depAction,note=$(`[data-dep-note="${CSS.escape(id)}"]`)?.value||'';
-      confirmAction({title:`Deposit ${status.toUpperCase()}`,desc:`Deposit ${id} ကို ${status} လုပ်မည်လား?`,onConfirm:async reason=>{
-        const {error}=await sb.rpc('admin_review_deposit',{p_deposit_id:id,p_status:status,p_note:`${note} [Reason: ${reason}]`.trim()});
-        if(error)throw error;await writeAudit('deposit_'+status,'deposits',id,reason);toast('Deposit reviewed');await loadAll();
-      }});
-    }else if(b.dataset.customer){
-      const id=b.dataset.id,nextStatus=b.dataset.customer,c=S.customers.find(x=>x.id===id);
-      confirmAction({title:`Customer ${nextStatus}`,desc:`Customer ${id} status ကို ${nextStatus} ပြောင်းမည်လား?`,onConfirm:async reason=>{
-        const {error}=await (c?.status==='pending'?sb.rpc('admin2_review_customer_approval',{p_user_id:id,p_status:nextStatus,p_note:reason}):sb.rpc('admin2_set_customer_status',{p_user_id:id,p_status:nextStatus}));
-        if(error)throw error;await writeAudit('customer_'+nextStatus,'profiles',id,reason);toast('Customer status updated');await loadAll();
-      }});
-    }else if(b.dataset.promoteUser){
-      const id=b.dataset.promoteUser,role=$(`[data-promote-role="${CSS.escape(id)}"]`).value;
-      confirmAction({title:'Change Account Role',desc:`User ${id} ကို ${role} ပြောင်းမည်လား?`,onConfirm:async reason=>{
-        const {error}=await sb.rpc('master_set_admin_account',{p_user_id:id,p_role:role,p_status:'active'});
-        if(error)throw error;await writeAudit('role_change','profiles',id,`${role} - ${reason}`);toast('Role updated');await loadAll();
-      }});
-    }else if(b.dataset.adminSave){
-      const id=b.dataset.adminSave,role=$(`[data-admin-role="${CSS.escape(id)}"]`).value,status=$(`[data-admin-status="${CSS.escape(id)}"]`).value;
-      const target=S.admins.find(x=>x.id===id);
-      if(target?.role==='super_admin')return toast('Super Admin account ကို မပြင်နိုင်ပါ။');
-      confirmAction({title:'Update Admin Account',desc:`Admin ${id} → role=${role}, status=${status}`,onConfirm:async reason=>{
-        const {error}=await sb.rpc('master_set_admin_account',{p_user_id:id,p_role:role,p_status:status});
-        if(error)throw error;await writeAudit('admin_update','profiles',id,`${role}/${status} - ${reason}`);toast('Admin updated');await loadAll();
-      }});
-    }else if(b.dataset.request){
-      const {error}=await sb.rpc('admin2_review_account_request',{p_request_id:b.dataset.id,p_status:b.dataset.request,p_note:''});
-      if(error)throw error;await loadAll();
-    }else if(b.dataset.pkgToggle){
-      const p=S.packages.find(x=>x.id===b.dataset.pkgToggle);
-      const {error}=await sb.from('game_packages').update({active:!p.active}).eq('id',p.id);
-      if(error)throw error;await loadAll();
-    }else if(b.dataset.pkgSaveImage){
-      const id=b.dataset.pkgSaveImage,url=$(`[data-pkg-image="${CSS.escape(id)}"]`).value.trim();
-      if(url&&!/^https:\/\//i.test(url))throw Error('HTTPS URL ထည့်ပါ');
-      const {error}=await sb.from('game_packages').update({image_url:url||null}).eq('id',id);
-      if(error)throw error;toast('Package image saved');await loadAll();
-    }else if(b.dataset.pkgUpload){
-      const id=b.dataset.pkgUpload,p=S.packages.find(x=>x.id===id),file=$(`[data-pkg-file="${CSS.escape(id)}"]`).files?.[0];
-      if(!file)throw Error('ပုံဖိုင်ရွေးပါ');
-      const image_url=await uploadStoreImage(file,`packages/${p.game_key}/${p.server_key||'global-server'}`);
-      const {error}=await sb.from('game_packages').update({image_url}).eq('id',id);
-      if(error)throw error;toast('Package image uploaded');await loadAll();
-    }else if(b.dataset.gameLogoUpload){
-      const id=b.dataset.gameLogoUpload,g=S.games.find(x=>x.id===id),file=$(`[data-game-logo="${CSS.escape(id)}"]`).files?.[0];
-      if(!file)throw Error('Logo ပုံဖိုင်ရွေးပါ');
-      const image_url=await uploadStoreImage(file,`games/${g.key.toLowerCase()}/logo`);
-      const {error}=await sb.from('games').update({image_url}).eq('id',id);
-      if(error)throw error;toast('Game logo uploaded');await loadAll();
-    }else if(b.dataset.gameToggle){
-      const g=S.games.find(x=>x.id===b.dataset.gameToggle);
-      const {error}=await sb.from('games').update({active:!g.active}).eq('id',g.id);
-      if(error)throw error;await loadAll();
-    }else if(b.dataset.bannerToggle){
-      const x=S.banners.find(x=>x.id===b.dataset.bannerToggle);
-      const {error}=await sb.from('banners').update({active:!x.active}).eq('id',x.id);
-      if(error)throw error;await loadAll();
-    }else if(b.dataset.promoToggle){
-      const x=S.promos.find(x=>x.id===b.dataset.promoToggle);
-      const {error}=await sb.from('giveaway_posts').update({active:!x.active}).eq('id',x.id);
-      if(error)throw error;await loadAll();
-    }else if(b.dataset.restock){
-      const {error}=await sb.from('out_of_stock_packages').delete().eq('id',b.dataset.restock);
-      if(error)throw error;await loadAll();
-    }else if(b.dataset.chatUser){
-      selectedChat=b.dataset.chatUser;showChat();
-    }else if(b.dataset.payEdit){
-      const p=S.payments.find(x=>x.method===b.dataset.payEdit);
-      if(p){$('payMethod').value=p.method;$('payName').value=p.account_name||'';$('payNumber').value=p.account_number||'';$('payQr').value=p.qr_url||'';$('payLogo').value=p.logo_url||'';$('payActive').checked=!!p.active}
-    }else if(b.dataset.slip){
-      const d=S.deposits.find(x=>x.id===b.dataset.slip);if(!d)return;
-      let url=d.slip_path;
-      if(url&&!/^https:\/\//i.test(url)){const {data,error}=await sb.storage.from('payment-slips').createSignedUrl(url,300);if(error)throw error;url=data.signedUrl}
-      if(url)window.open(url,'_blank','noopener');
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Master Admin — Control Plane</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#0B0F19',
+            panel: '#111827',
+            surface: '#161F30',
+            borderSubtle: '#233044',
+            accent: '#38BDF8',
+            accentGold: '#F59E0B',
+            emeraldSoft: '#10B981',
+            roseSoft: '#F43F5E'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #0B0F19;
+      color: #E5E7EB;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
     }
-  }catch(err){toast(err.message||String(err))}
-});
+    .glass-card {
+      background: linear-gradient(180deg, rgba(22, 31, 48, 0.92) 0%, rgba(17, 24, 39, 0.96) 100%);
+      border: 1px solid #233044;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex">
+  <!-- Sidebar -->
+  <aside class="w-72 bg-panel border-r border-borderSubtle flex flex-col justify-between shrink-0">
+    <div>
+      <div class="p-6 border-b border-borderSubtle flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-amber-400 to-sky-400 flex items-center justify-center text-slate-950 font-black text-lg shadow-lg shadow-sky-500/10">
+          M
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-white tracking-tight">Master Admin</span>
+            <span class="text-[10px] uppercase px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 font-semibold">Tier 0</span>
+          </div>
+          <p class="text-xs text-slate-400">Global Control Plane</p>
+        </div>
+      </div>
 
-$('loginForm').onsubmit=async e=>{
-  e.preventDefault();$('loginError').textContent='';
-  const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
-  if(error){$('loginError').textContent=error.message;return}
-  try{await verify()}catch(err){$('loginError').textContent=err.message;setAuthUi('login')}
-};
-$('mfaForm').onsubmit=async e=>{
-  e.preventDefault();$('mfaError').textContent='';
-  if($('mfaCode').value.trim()!==MASTER_MFA_PIN){$('mfaError').textContent='Security code မမှန်ပါ။';return}
-  sessionStorage.setItem('sz_master_mfa','1');
-  await verify();
-};
-$('mfaSignOut').onclick=async()=>{sessionStorage.removeItem('sz_master_mfa');await sb.auth.signOut();setAuthUi('login')};
-$('lockBtn').onclick=()=>{sessionStorage.removeItem('sz_master_mfa');setAuthUi('mfa')};
-$('refreshBtn').onclick=()=>loadAll().catch(e=>toast(e.message));
-$('logoutBtn').onclick=async()=>{
-  sessionStorage.removeItem('sz_master_mfa');
-  if(heartbeat)clearInterval(heartbeat);channels.forEach(c=>sb.removeChannel(c));
-  await sb.auth.signOut();user=null;setAuthUi('login');
-};
+      <nav class="p-4 space-y-1 text-sm">
+        <div class="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Command</div>
+        <button data-tab="overview" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium">
+          <span>Executive Overview</span>
+          <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+        </button>
+        <button data-tab="rbac" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-300 hover:bg-surface transition">
+          <span>Admin Tiers & RBAC</span>
+          <span class="text-xs text-slate-400">3 Roles</span>
+        </button>
+        <button data-tab="audit" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-300 hover:bg-surface transition">
+          <span>Immutable Audit Log</span>
+          <span class="text-xs px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300">Live</span>
+        </button>
 
-$('walletForm').onsubmit=async e=>{
-  e.preventDefault();
-  const uid=$('walletUid').value.trim(),amt=Number($('walletAmount').value),note=$('walletNote').value.trim();
-  confirmAction({title:'Wallet Adjustment',desc:`UID ${uid} wallet ကို ${money(amt)} ပြောင်းမည်လား?`,onConfirm:async reason=>{
-    const {error}=await sb.rpc('admin_adjust_wallet',{p_user_id:uid,p_amount:amt,p_note:`${note} | Reason: ${reason}`});
-    if(error)throw error;await writeAudit('wallet_adjust','wallets',uid,`${amt} - ${note} (${reason})`);
-    e.target.reset();toast('Wallet updated');await loadAll();
-  }});
-};
+        <div class="pt-4 px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">Governance</div>
+        <button data-tab="policies" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-300 hover:bg-surface transition">
+          <span>Security & Approvals</span>
+          <span class="text-xs px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">2 Pending</span>
+        </button>
+      </nav>
+    </div>
 
-$('paymentForm').onsubmit=async e=>{
-  e.preventDefault();
-  try{
-    const method=$('payMethod').value,old=S.payments.find(x=>x.method===method)||{};
-    let qr_url=$('payQr').value.trim()||old.qr_url||null,logo_url=$('payLogo').value.trim()||old.logo_url||null;
-    const qrFile=$('payQrFile').files?.[0],logoFile=$('payLogoFile').files?.[0];
-    if(qrFile)qr_url=await uploadStoreImage(qrFile,`payments/${method.toLowerCase()}/qr`);
-    if(logoFile)logo_url=await uploadStoreImage(logoFile,`payments/${method.toLowerCase()}/logo`);
-    if(qr_url&&!/^https:\/\//i.test(qr_url))throw Error('QR URL ကို HTTPS ဖြင့်ထည့်ပါ');
-    const {error}=await sb.from('payment_methods').upsert({method,account_name:$('payName').value.trim(),account_number:$('payNumber').value.trim(),qr_url,logo_url,active:$('payActive').checked,updated_at:new Date().toISOString()},{onConflict:'method'});
-    if(error)throw error;await writeAudit('payment_upsert','payment_methods',method,'updated');toast('Payment method saved');await loadAll();
-  }catch(err){toast(err.message)}
-};
-$('bannerForm').onsubmit=async e=>{e.preventDefault();try{const url=$('bannerUrl').value.trim();if(url&&!/^https:\/\//i.test(url))throw Error('HTTPS image URL ထည့်ပါ');const {error}=await sb.from('banners').insert({title:$('bannerTitle').value.trim(),subtitle:$('bannerSubtitle').value.trim(),image_url:url||null,active:true,created_by:user.id});if(error)throw error;e.target.reset();await loadAll()}catch(err){toast(err.message)}};
-$('promoForm').onsubmit=async e=>{e.preventDefault();try{const url=$('promoImage').value.trim();if(url&&!/^https:\/\//i.test(url))throw Error('HTTPS image URL ထည့်ပါ');const {error}=await sb.from('giveaway_posts').insert({title:$('promoTitle').value.trim(),image_url:url||null,description:$('promoDesc').value.trim(),active:$('promoActive').checked,pinned:false,created_by:user.id});if(error)throw error;e.target.reset();await loadAll()}catch(err){toast(err.message)}};
-$('alertForm').onsubmit=async e=>{e.preventDefault();try{const {error}=await sb.from('alerts').insert({title:$('alertTitle').value.trim(),body:$('alertBody').value.trim(),type:$('alertType').value,active:true,created_by:user.id});if(error)throw error;e.target.reset();await loadAll()}catch(err){toast(err.message)}};
-$('saveMaint').onclick=()=>confirmAction({title:'Maintenance Mode Update',desc:'Store maintenance setting ကို ပြောင်းမည်လား?',onConfirm:async reason=>{
-  const value={active:$('maintActive').checked,message:$('maintMessage').value.trim()};
-  const {error}=await sb.from('store_config').upsert({key:'maintenance',value,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:'key'});
-  if(error)throw error;await writeAudit('maintenance_update','store_config','maintenance',`${value.active} - ${reason}`);toast('Maintenance saved');await loadAll();
-}});
-$('saveContacts').onclick=async()=>{try{const value={tgChannel:$('contactTg').value.trim(),tgAccount:$('contactTgAdmin').value.trim(),fbPage:$('contactFb').value.trim(),viberNumber:$('contactViber').value.trim(),tiktokLink:$('contactTikTok').value.trim()};for(const k of ['tgChannel','tgAccount','fbPage','tiktokLink'])if(value[k]&&!/^https:\/\//i.test(value[k]))throw Error('HTTPS URL ထည့်ပါ');const {error}=await sb.from('store_config').upsert({key:'contacts',value,updated_at:new Date().toISOString(),updated_by:user.id},{onConflict:'key'});if(error)throw error;toast('Contacts saved');await loadAll()}catch(err){toast(err.message)}};
-$('oosForm').onsubmit=async e=>{e.preventDefault();try{const {error}=await sb.from('out_of_stock_packages').insert({game:$('oosGame').value,package_name:$('oosName').value.trim()});if(error)throw error;e.target.reset();await loadAll()}catch(err){toast(err.message)}};
-$('chatForm').onsubmit=async e=>{e.preventDefault();if(!selectedChat)return toast('Customer ကိုရွေးပါ');const message=$('chatText').value.trim();if(!message)return;try{const {error}=await sb.from('chat_messages').insert({user_id:selectedChat,sender:'super_admin',sender_id:user.id,message});if(error)throw error;$('chatText').value='';await loadAll();showChat()}catch(err){toast(err.message)}};
-$('exportConfigBtn').onclick=()=>{
-  const blob=new Blob([JSON.stringify({exported_at:new Date().toISOString(),config:S.config,payments:S.payments,games:S.games},null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='safezone-config-snapshot.json';a.click();
-};
-$('orderSearch').oninput=renderOrders;$('orderStatusFilter').onchange=renderOrders;$('customerSearch').oninput=renderCustomers;
-$('chatSearch').oninput=()=>{const q=$('chatSearch').value.toLowerCase();document.querySelectorAll('[data-chat-user]').forEach(b=>b.classList.toggle('hide',!b.textContent.toLowerCase().includes(q)))};
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeConfirm()});
-sb.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){sessionStorage.removeItem('sz_master_mfa');if(heartbeat)clearInterval(heartbeat);setAuthUi('login')}});
-(async()=>{try{await verify()}catch(e){$('loginError').textContent=e.message||String(e);setAuthUi('login')}})();
-if(window.lucide)lucide.createIcons();
-</script></body></html>
+    <div class="p-4 border-t border-borderSubtle">
+      <div class="p-3 rounded-xl bg-surface border border-borderSubtle">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <span class="text-slate-400">Session Guard</span>
+          <span class="text-emerald-400 font-medium">Hardware MFA</span>
+        </div>
+        <div class="text-xs text-slate-300 font-mono">root@master.internal</div>
+        <button id="emergencyLockBtn" class="mt-3 w-full py-2 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 transition">
+          Toggle System Lockdown
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex flex-col min-w-0">
+    <!-- Top Bar -->
+    <header class="h-16 px-8 border-b border-borderSubtle bg-panel/70 backdrop-blur flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <h1 id="pageTitle" class="text-lg font-semibold text-white">Executive Overview</h1>
+        <span id="lockBadge" class="hidden text-xs px-2.5 py-1 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-medium">
+          LOCKDOWN ACTIVE
+        </span>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="relative">
+          <input id="globalSearch" type="text" placeholder="Search admins, policies, audit IDs..." class="w-72 bg-surface border border-borderSubtle rounded-lg px-3.5 py-1.5 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+        </div>
+        <select id="envSelect" class="bg-surface border border-borderSubtle rounded-lg px-3 py-1.5 text-sm text-slate-200 focus:outline-none focus:border-sky-400">
+          <option value="prod">Production (Global)</option>
+          <option value="staging">Staging Cluster</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- Content Area -->
+    <div class="p-8 space-y-6 overflow-y-auto">
+      <!-- KPI Row -->
+      <section class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div class="glass-card rounded-2xl p-5">
+          <div class="text-xs text-slate-400 uppercase tracking-wider">Global SLA Health</div>
+          <div class="mt-2 flex items-end justify-between">
+            <span class="text-3xl font-bold text-white">99.98%</span>
+            <span class="text-xs text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">+0.02%</span>
+          </div>
+          <p class="mt-2 text-xs text-slate-400">All 4 regions nominal</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5">
+          <div class="text-xs text-slate-400 uppercase tracking-wider">Delegated Admins</div>
+          <div class="mt-2 flex items-end justify-between">
+            <span class="text-3xl font-bold text-white">18</span>
+            <span class="text-xs text-sky-300 bg-sky-500/10 px-2 py-0.5 rounded-full">Tier 1 & 2</span>
+          </div>
+          <p class="mt-2 text-xs text-slate-400">Scoped permissions enforced</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5">
+          <div class="text-xs text-slate-400 uppercase tracking-wider">Pending Escalations</div>
+          <div class="mt-2 flex items-end justify-between">
+            <span id="pendingCount" class="text-3xl font-bold text-amber-300">2</span>
+            <span class="text-xs text-amber-300 bg-amber-500/10 px-2 py-0.5 rounded-full">2-Man Rule</span>
+          </div>
+          <p class="mt-2 text-xs text-slate-400">Requires Master sign-off</p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-5">
+          <div class="text-xs text-slate-400 uppercase tracking-wider">Blocked Anomalies</div>
+          <div class="mt-2 flex items-end justify-between">
+            <span class="text-3xl font-bold text-white">142</span>
+            <span class="text-xs text-rose-300 bg-rose-500/10 px-2 py-0.5 rounded-full">24h</span>
+          </div>
+          <p class="mt-2 text-xs text-slate-400">Auto-quarantined by WAF</p>
+        </div>
+      </section>
+
+      <!-- Tab: Overview -->
+      <section id="tab-overview" class="tab-panel grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div class="xl:col-span-2 glass-card rounded-2xl p-6">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-semibold text-white">Authority Matrix (Master vs Admin 1 & Admin 2)</h2>
+              <p class="text-xs text-slate-400">Clear separation of duties prevents privilege creep</p>
+            </div>
+            <span class="text-xs px-2.5 py-1 rounded-md bg-surface border border-borderSubtle text-slate-300">Zero-Trust</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead>
+                <tr class="border-b border-borderSubtle text-slate-400 text-xs uppercase">
+                  <th class="py-3 pr-4">Capability</th>
+                  <th class="py-3 px-4 text-amber-300">Master Admin</th>
+                  <th class="py-3 px-4 text-sky-300">Admin 1 (Ops)</th>
+                  <th class="py-3 pl-4 text-slate-300">Admin 2 (Support)</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-borderSubtle/60">
+                <tr>
+                  <td class="py-3 pr-4 font-medium text-white">Role & Policy Creation</td>
+                  <td class="py-3 px-4 text-emerald-400">Full + Override</td>
+                  <td class="py-3 px-4 text-slate-500">Denied</td>
+                  <td class="py-3 pl-4 text-slate-500">Denied</td>
+                </tr>
+                <tr>
+                  <td class="py-3 pr-4 font-medium text-white">Billing & Payouts</td>
+                  <td class="py-3 px-4 text-emerald-400">Approve & Export</td>
+                  <td class="py-3 px-4 text-amber-300">Read Only</td>
+                  <td class="py-3 pl-4 text-slate-500">Denied</td>
+                </tr>
+                <tr>
+                  <td class="py-3 pr-4 font-medium text-white">User Account Actions</td>
+                  <td class="py-3 px-4 text-emerald-400">Delete / Purge</td>
+                  <td class="py-3 px-4 text-sky-300">Suspend / Restore</td>
+                  <td class="py-3 pl-4 text-slate-300">Reset MFA / Note</td>
+                </tr>
+                <tr>
+                  <td class="py-3 pr-4 font-medium text-white">Audit Log Integrity</td>
+                  <td class="py-3 px-4 text-emerald-400">Verify & Archive</td>
+                  <td class="py-3 px-4 text-sky-300">Filtered View</td>
+                  <td class="py-3 pl-4 text-slate-500">Denied</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <h2 class="text-base font-semibold text-white">Approval Queue</h2>
+            <p class="text-xs text-slate-400 mb-4">High-impact actions from Admin 1 & 2</p>
+            <div id="approvalList" class="space-y-3">
+              <div class="approval-item p-3.5 rounded-xl bg-surface border border-borderSubtle" data-id="REQ-904">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-mono text-sky-300">REQ-904</span>
+                  <span class="text-amber-300">Admin 1</span>
+                </div>
+                <p class="text-sm text-white font-medium mt-1">Bulk API Rate Limit Increase</p>
+                <p class="text-xs text-slate-400 mt-0.5">Tenant: Acme Enterprise</p>
+                <div class="mt-3 flex gap-2">
+                  <button class="approve-btn flex-1 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30">Approve</button>
+                  <button class="reject-btn flex-1 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">Reject</button>
+                </div>
+              </div>
+
+              <div class="approval-item p-3.5 rounded-xl bg-surface border border-borderSubtle" data-id="REQ-908">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-mono text-sky-300">REQ-908</span>
+                  <span class="text-slate-300">Admin 2</span>
+                </div>
+                <p class="text-sm text-white font-medium mt-1">Export Masked Audit Bundle</p>
+                <p class="text-xs text-slate-400 mt-0.5">Compliance Window: 30d</p>
+                <div class="mt-3 flex gap-2">
+                  <button class="approve-btn flex-1 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 hover:bg-emerald-500/30">Approve</button>
+                  <button class="reject-btn flex-1 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">Reject</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="approvalFeedback" class="mt-4 text-xs text-slate-400"></div>
+        </div>
+      </section>
+
+      <!-- Tab: RBAC -->
+      <section id="tab-rbac" class="tab-panel hidden glass-card rounded-2xl p-6">
+        <h2 class="text-base font-semibold text-white mb-1">Admin Tiers & Scoped Delegation</h2>
+        <p class="text-xs text-slate-400 mb-5">Master Admin assigns time-boxed permissions without sharing root credentials.</p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="p-4 rounded-xl bg-surface border border-amber-500/40">
+            <div class="text-xs font-semibold text-amber-300 uppercase">Tier 0 • Master Admin</div>
+            <div class="text-lg font-bold text-white mt-1">Global Governance</div>
+            <ul class="mt-3 space-y-1.5 text-xs text-slate-300">
+              <li>• Policy & RBAC lifecycle</li>
+              <li>• Emergency lockdown & keys</li>
+              <li>• Dual-control approvals</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-surface border border-sky-500/30">
+            <div class="text-xs font-semibold text-sky-300 uppercase">Tier 1 • Admin 1</div>
+            <div class="text-lg font-bold text-white mt-1">Operations & Tenants</div>
+            <ul class="mt-3 space-y-1.5 text-xs text-slate-300">
+              <li>• Account suspension & routing</li>
+              <li>• Incident playbooks</li>
+              <li>• No root or billing export</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-surface border border-borderSubtle">
+            <div class="text-xs font-semibold text-slate-300 uppercase">Tier 2 • Admin 2</div>
+            <div class="text-lg font-bold text-white mt-1">Support & Triage</div>
+            <ul class="mt-3 space-y-1.5 text-xs text-slate-300">
+              <li>• Ticket context & MFA resets</li>
+              <li>• Read-only status checks</li>
+              <li>• No destructive actions</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: Audit -->
+      <section id="tab-audit" class="tab-panel hidden glass-card rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-white">Immutable Audit Stream</h2>
+            <p class="text-xs text-slate-400">Hash-chained events across all admin tiers</p>
+          </div>
+          <button id="exportAuditBtn" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25">
+            Download JSON Snapshot
+          </button>
+        </div>
+        <div id="auditRows" class="space-y-2 text-xs font-mono">
+          <div class="p-3 rounded-lg bg-surface border border-borderSubtle flex justify-between">
+            <span class="text-emerald-400">[VERIFIED]</span>
+            <span class="text-slate-200">admin1.ops rotated webhook secret for tenant_44</span>
+            <span class="text-slate-500">2m ago</span>
+          </div>
+          <div class="p-3 rounded-lg bg-surface border border-borderSubtle flex justify-between">
+            <span class="text-sky-400">[POLICY]</span>
+            <span class="text-slate-200">master.root enforced MFA step-up on payout export</span>
+            <span class="text-slate-500">19m ago</span>
+          </div>
+          <div class="p-3 rounded-lg bg-surface border border-borderSubtle flex justify-between">
+            <span class="text-amber-400">[GUARD]</span>
+            <span class="text-slate-200">admin2.support blocked from deleting org_901</span>
+            <span class="text-slate-500">1h ago</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab: Policies -->
+      <section id="tab-policies" class="tab-panel hidden glass-card rounded-2xl p-6 space-y-4">
+        <h2 class="text-base font-semibold text-white">Security & Escalation Policies</h2>
+        <label class="flex items-center justify-between p-4 rounded-xl bg-surface border border-borderSubtle cursor-pointer">
+          <div>
+            <div class="text-sm font-medium text-white">Dual-Control for Destructive Actions</div>
+            <div class="text-xs text-slate-400">Require Master Admin co-signature for tenant purges</div>
+          </div>
+          <input type="checkbox" checked class="h-4 w-4 accent-sky-400" />
+        </label>
+        <label class="flex items-center justify-between p-4 rounded-xl bg-surface border border-borderSubtle cursor-pointer">
+          <div>
+            <div class="text-sm font-medium text-white">Time-Boxed Admin 1 Elevations</div>
+            <div class="text-xs text-slate-400">Auto-revoke elevated scopes after 60 minutes</div>
+          </div>
+          <input type="checkbox" checked class="h-4 w-4 accent-sky-400" />
+        </label>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const navBtns = document.querySelectorAll('.nav-btn');
+    const panels = document.querySelectorAll('.tab-panel');
+    const pageTitle = document.getElementById('pageTitle');
+    const titles = {
+      overview: 'Executive Overview',
+      rbac: 'Admin Tiers & RBAC',
+      audit: 'Immutable Audit Log',
+      policies: 'Security & Approvals'
+    };
+
+    navBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.dataset.tab;
+        navBtns.forEach(b => b.className = 'nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-300 hover:bg-surface transition');
+        btn.className = 'nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 font-medium';
+        panels.forEach(p => p.classList.add('hidden'));
+        document.getElementById('tab-' + tab).classList.remove('hidden');
+        pageTitle.textContent = titles[tab];
+      });
+    });
+
+    const lockBtn = document.getElementById('emergencyLockBtn');
+    const lockBadge = document.getElementById('lockBadge');
+    let locked = false;
+    lockBtn.addEventListener('click', () => {
+      locked = !locked;
+      lockBadge.classList.toggle('hidden', !locked);
+      lockBtn.textContent = locked ? 'Release System Lockdown' : 'Toggle System Lockdown';
+    });
+
+    const pendingCount = document.getElementById('pendingCount');
+    const approvalFeedback = document.getElementById('approvalFeedback');
+    document.querySelectorAll('.approval-item').forEach(item => {
+      const id = item.dataset.id;
+      const updateCount = () => {
+        const remaining = document.querySelectorAll('.approval-item').length;
+        pendingCount.textContent = String(remaining);
+      };
+      item.querySelector('.approve-btn').addEventListener('click', () => {
+        item.remove();
+        updateCount();
+        approvalFeedback.textContent = `Approved ${id} and logged to immutable audit trail.`;
+      });
+      item.querySelector('.reject-btn').addEventListener('click', () => {
+        item.remove();
+        updateCount();
+        approvalFeedback.textContent = `Rejected ${id} and notified requesting admin.`;
+      });
+    });
+
+    document.getElementById('exportAuditBtn').addEventListener('click', () => {
+      const rows = [...document.querySelectorAll('#auditRows > div')].map(r => r.innerText.trim());
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), rows }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'master-audit-snapshot.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('globalSearch').addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      document.querySelectorAll('#auditRows > div, .approval-item').forEach(el => {
+        el.style.display = el.innerText.toLowerCase().includes(q) ? '' : 'none';
+      });
+    });
+  </script>
+</body>
+</html>
