@@ -131,6 +131,11 @@
       background: #140f2b; border: 1px solid var(--line-hi);
     }
 
+    .control-item { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; padding:11px 13px; margin-top:8px; border-radius:14px; background:rgba(13,9,28,0.85); border:1px solid rgba(129,140,248,0.16); }
+    .control-item strong { display:block; font-size:12px; }
+    .control-item .sub { margin-top:3px; }
+    .control-state { display:flex; align-items:center; gap:8px; }
+    .audit-item { padding:10px 12px; margin-top:8px; border-radius:12px; background:rgba(13,9,28,0.85); border:1px solid rgba(129,140,248,0.16); font-size:11px; }
     .hidden { display: none !important; }
     .toast {
       position: fixed; right: 12px; bottom: 82px; z-index: 60;
@@ -179,6 +184,7 @@
       <div class="kpi"><small>Pending</small><strong style="color:var(--gold)" id="kPen">0</strong></div>
       <div class="kpi"><small>Risk Flags</small><strong style="color:var(--bad)" id="kRisk">0</strong></div>
     </section>
+    <div class="sub" style="margin:-4px 2px 10px">Risk Flags — လက်ရှိ admin_orders view တွင် is_risk_id မပါဝင်သေးသောကြောင့် ယာယီပြသမထားပါ။</div>
 
     <!-- Tab 1: Queue + 1.2 Fraud/Reject/SLA -->
     <section id="tab-queue" class="panel">
@@ -211,6 +217,10 @@
 
     <!-- Tab 3: Ops & Wallet -->
     <section id="tab-ops" class="panel hidden">
+      <div class="panel-top"><h2>Master Store Controls</h2><span class="tag approved">Tier 0 Only</span></div>
+      <div id="masterControlList"></div>
+      <div class="sub" style="margin:8px 0 18px">Lock ဖွင့်ထားပါက Customer အသစ် Order / Deposit တင်ခြင်းကို Database က တားဆီးပါမည်။</div>
+
       <div class="panel-top"><h2>Global Notice &amp; Stock</h2></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
         <input id="noticeInput" style="flex:1;min-width:220px" placeholder="Marquee notice..." />
@@ -294,22 +304,83 @@
       await refreshAll();
     }
 
+    const CONTROL_META = {
+      global_lockdown: ['Global Lockdown', 'Order နှင့် Deposit အသစ်တင်ခြင်းအားလုံး ပိတ်မည်။'],
+      maintenance_mode: ['Maintenance Mode', 'ပြုပြင်ထိန်းသိမ်းချိန်တွင် Order နှင့် Deposit အသစ်တင်ခြင်း ပိတ်မည်။'],
+      orders_locked: ['Orders Lock', 'Order အသစ်တင်ခြင်းကိုသာ ပိတ်မည်။'],
+      deposits_locked: ['Deposits Lock', 'Deposit အသစ်တင်ခြင်းကိုသာ ပိတ်မည်။']
+    };
+    let masterControls = [];
+
+    async function loadMasterControls() {
+      const { data, error } = await sb.rpc('master_get_store_controls');
+      if (error) throw error;
+      masterControls = data || [];
+      renderMasterControls();
+    }
+
+    function renderMasterControls() {
+      $('masterControlList').innerHTML = masterControls.map(c => {
+        const meta = CONTROL_META[c.control_key] || [c.control_key, ''];
+        const enabled = c.enabled === true;
+        return `<div class="control-item">
+          <div><strong>${escapeHtml(meta[0])}</strong><div class="sub">${escapeHtml(meta[1])}</div></div>
+          <div class="control-state"><span class="tag ${enabled?'rejected':'approved'}">${enabled?'LOCKED':'UNLOCKED'}</span>
+          <button type="button" class="${enabled?'ok':'bad'}" data-control="${escapeHtml(c.control_key)}" data-enabled="${enabled?'false':'true'}">${enabled?'Unlock':'Lock'}</button></div>
+        </div>`;
+      }).join('') || '<p class="sub">Control data မရရှိသေးပါ။ Refresh လုပ်ပါ။</p>';
+    }
+
+    async function setMasterControl(key, enabled, button) {
+      if (!CONTROL_META[key]) return;
+      const action = enabled ? 'Lock ဖွင့်' : 'Lock ပိတ်';
+      if (!confirm(`${CONTROL_META[key][0]} ကို ${action}မှာ သေချာပါသလား။`)) return;
+      button.disabled = true;
+      try {
+        const { error } = await sb.rpc('master_set_store_control', {
+          p_control_key: key,
+          p_enabled: enabled
+        });
+        if (error) throw error;
+        toast(`${CONTROL_META[key][0]} ${enabled?'ဖွင့်ပြီး':'ပိတ်ပြီး'}။`);
+        await Promise.all([loadMasterControls(), loadControlAudit()]);
+      } catch (e) {
+        toast('Control update failed: ' + (e.message || e));
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function loadControlAudit() {
+      const { data, error } = await sb.rpc('master_get_control_audit', { p_limit: 100 });
+      if (error) throw error;
+      const rows = data || [];
+      $('auditList').innerHTML = rows.length ? rows.map(a => {
+        const meta = CONTROL_META[a.control_key] || [a.control_key];
+        const when = a.changed_at ? new Date(a.changed_at).toLocaleString() : '';
+        return `<div class="audit-item"><b>${escapeHtml(meta[0])}</b>
+          <span class="tag ${a.new_enabled?'rejected':'approved'}">${a.new_enabled?'LOCKED':'UNLOCKED'}</span>
+          <div class="sub">Before: ${a.old_enabled?'LOCKED':'UNLOCKED'} · After: ${a.new_enabled?'LOCKED':'UNLOCKED'}</div>
+          <div class="sub">Admin ID: ${escapeHtml(a.changed_by)} · ${escapeHtml(when)}</div></div>`;
+      }).join('') : '<p class="sub">Lock ပြောင်းလဲမှုမှတ်တမ်း မရှိသေးပါ။</p>';
+    }
+
     async function refreshAll() {
       if (!currentProfile) return;
       $('refreshBtn').disabled = true;
       try {
         const [ordersResult, adminsResult] = await Promise.all([
-          sb.from('admin_orders').select('id,user_id,game,package_name,player_id,server_id,price,cost,status,admin_note,created_at,quantity,ign,completion_note,completed_at,updated_at,server_key,is_risk_id').order('created_at', {ascending:false}).limit(200),
+          sb.from('admin_orders').select('id,user_id,game,package_name,player_id,server_id,price,cost,status,admin_note,created_at,quantity,ign,completion_note,completed_at,updated_at,server_key').order('created_at', {ascending:false}).limit(200),
           sb.from('profiles').select('id,email,display_name,role,status').in('role',['admin1','admin2']).order('role')
         ]);
         if (ordersResult.error) throw ordersResult.error;
         if (adminsResult.error) throw adminsResult.error;
         orderRows = ordersResult.data || [];
         renderMetrics(); renderQueue(); renderAdmins(adminsResult.data || []);
+        await Promise.all([loadMasterControls(), loadControlAudit()]);
         $('noticeInput').disabled = true; $('stockCode').disabled = true;
         $('wUser').disabled = true; $('wAmt').disabled = true;
-        $('auditList').innerHTML = '<p class="sub">Audit Log ကို database audit source ချိတ်ဆက်ပြီးမှ ပြသပါမည်။</p>';
-        $('stockList').innerHTML = '<p class="sub">Stock management ကို database RPC ချိတ်ဆက်ပြီးမှ ဖွင့်ပါမည်။</p>';
+        $('stockList').innerHTML = '<p class="sub">Stock management ကို သီးခြား secure RPC ချိတ်ဆက်ပြီးမှ ဖွင့်ပါမည်။</p>';
         $('walletList').innerHTML = '<p class="sub">Wallet adjustment ကို secure RPC ချိတ်ဆက်ပြီးမှ ဖွင့်ပါမည်။</p>';
       } catch (e) { toast('Load failed: ' + (e.message || e)); }
       finally { $('refreshBtn').disabled = false; }
@@ -322,7 +393,7 @@
       $('kRev').textContent = money(revenue);
       $('kPro').textContent = money(revenue - cost);
       $('kPen').textContent = orderRows.filter(o => o.status === 'pending').length.toLocaleString();
-      $('kRisk').textContent = orderRows.filter(o => o.is_risk_id === true).length.toLocaleString();
+      $('kRisk').textContent = '—';
     }
     function renderQueue() {
       const counts = {all:orderRows.length,pending:0,approved:0,completed:0,rejected:0,refunded:0};
@@ -363,8 +434,17 @@
       document.querySelectorAll('.dock button').forEach(b=>b.classList.toggle('active',b===btn));
     }));
     $('langBtn')?.remove();
-    document.querySelectorAll('#tab-ops button, #tab-audit button, #tab-audit input[type=file]').forEach(el => { el.disabled=true; el.title='ဒီလုပ်ဆောင်ချက်ကို database-safe RPC ချိတ်ဆက်ပြီးမှ ဖွင့်ပါမည်'; });
-    $('tab-ops').insertAdjacentHTML('beforeend','<p class="sub">ဤအပိုင်း၏ လုပ်ဆောင်ချက်များကို Database RPC နှင့် Audit Log ချိတ်ဆက်ပြီးမှ အသုံးပြုနိုင်ပါမည်။ မမှန်ကန်သော Demo Action များ မပါဝင်ပါ။</p>');
+    $('masterControlList').addEventListener('click', e => {
+      const btn = e.target.closest('[data-control]');
+      if (!btn) return;
+      setMasterControl(btn.dataset.control, btn.dataset.enabled === 'true', btn);
+    });
+    // Keep nonimplemented operations disabled; Master Controls and their Audit Log are live.
+    ['noticeInput','stockCode','wUser','wAmt'].forEach(id => { $(id).disabled = true; });
+    document.querySelectorAll('#tab-ops button:not([data-control]), #tab-audit button, #tab-audit input[type=file]').forEach(el => {
+      el.disabled = true;
+      el.title = 'ဤလုပ်ဆောင်ချက်ကို database-safe RPC ချိတ်ဆက်ပြီးမှ ဖွင့်ပါမည်';
+    });
 
     sb.auth.getSession().then(async ({data,error}) => {
       if (error) { setLoginError(error.message); return; }
