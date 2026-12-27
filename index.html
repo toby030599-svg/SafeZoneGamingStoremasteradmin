@@ -15,9 +15,9 @@
 const SUPABASE_URL="https://czxrvgeqmrhtvusmqgmd.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_h-rq2DAAldgDvjOd4XHnuA_Lppmm6dg";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-const $=id=>document.getElementById(id);let currentProfile=null,orderRows=[],depositRows=[],adminRows=[],presenceRows=[],activityRows=[],activeFilter="all",oldestFirst=false,masterControls=[];
+const $=id=>document.getElementById(id);let currentProfile=null,orderRows=[],depositRows=[],adminRows=[],presenceRows=[],activityRows=[],activeFilter="all",oldestFirst=false,masterControls=[],masterChannel=null;
 function toast(m){const e=$("toast");e.textContent=m;e.classList.remove("hidden");clearTimeout(toast.timer);toast.timer=setTimeout(()=>e.classList.add("hidden"),3500)}function money(v){return Number(v||0).toLocaleString("en-US")+" Ks"}function escapeHtml(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}function setLoginError(m=""){$("loginError").textContent=m}
-async function verifyMaster(session){if(!session)throw Error("Session မရှိပါ။");const {data,error}=await sb.from("profiles").select("id,email,role,status,display_name").eq("id",session.user.id).maybeSingle();if(error)throw error;if(!data||data.role!=="super_admin"||data.status!=="active"){await sb.auth.signOut();throw Error("Active Super Admin account only.")}currentProfile=data;$("loginGate").classList.add("hidden");$("masterApp").classList.remove("hidden");$("masterIdentity").textContent=data.display_name||data.email||"Master Admin";await refreshAll();await heartbeat();}
+async function verifyMaster(session){if(!session)throw Error("Session မရှိပါ။");const {data,error}=await sb.from("profiles").select("id,email,role,status,display_name").eq("id",session.user.id).maybeSingle();if(error)throw error;if(!data||data.role!=="super_admin"||data.status!=="active"){await sb.auth.signOut();throw Error("Active Super Admin account only.")}currentProfile=data;$("loginGate").classList.add("hidden");$("masterApp").classList.remove("hidden");$("masterIdentity").textContent=data.display_name||data.email||"Master Admin";await refreshAll();await heartbeat();startMasterRealtime();}
 const CONTROL_META={global_lockdown:["Global Lockdown","Order နှင့် Deposit အသစ်တင်ခြင်းအားလုံး ပိတ်မည်။"],maintenance_mode:["Maintenance Mode","ပြုပြင်ထိန်းသိမ်းချိန်တွင် Order နှင့် Deposit အသစ်တင်ခြင်း ပိတ်မည်။"],orders_locked:["Orders Lock","Order အသစ်တင်ခြင်းကိုသာ ပိတ်မည်။"],deposits_locked:["Deposits Lock","Deposit အသစ်တင်ခြင်းကိုသာ ပိတ်မည်။"]};
 async function loadMasterControls(){const {data,error}=await sb.rpc("master_get_store_controls");if(error)throw error;masterControls=data||[];renderMasterControls()}
 function renderMasterControls(){$("masterControlList").innerHTML=masterControls.map(c=>{const m=CONTROL_META[c.control_key]||[c.control_key,""];const en=c.enabled===true;return `<div class="control-item"><div><strong>${escapeHtml(m[0])}</strong><div class="sub">${escapeHtml(m[1])}</div></div><div class="control-state"><span class="tag ${en?"rejected":"approved"}">${en?"LOCKED":"UNLOCKED"}</span><button type="button" class="${en?"ok":"bad"}" data-control="${escapeHtml(c.control_key)}" data-enabled="${en?"false":"true"}">${en?"Unlock":"Lock"}</button></div></div>`}).join("")||'<p class="sub">Control data မရရှိသေးပါ။</p>'}
@@ -33,8 +33,50 @@ function renderAdmins(){$("adminBody").innerHTML=adminRows.length?adminRows.map(
 function renderPresence(){$("presenceList").innerHTML=presenceRows.length?presenceRows.map(p=>{const online=Date.now()-new Date(p.last_seen_at).getTime()<120000;return `<div class="control-item"><div><strong>${escapeHtml(p.role)} · ${escapeHtml(p.page)}</strong><div class="sub">${escapeHtml(p.user_id)} · ${escapeHtml(new Date(p.last_seen_at).toLocaleString())}</div></div><span class="tag ${online?"approved":"rejected"}">${online?"ONLINE":"OFFLINE"}</span></div>`}).join(""):'<p class="sub">Presence data မရှိသေးပါ။ Admin 1 / Admin 2 တွင် heartbeat ထည့်ထားရန်လိုသည်။</p>'}
 function renderAudit(){$("auditList").innerHTML=activityRows.length?activityRows.map(a=>`<div class="audit-item"><b>${escapeHtml(a.entity)} · ${escapeHtml(a.action)}</b><div class="sub">${escapeHtml(a.summary||"")}</div><div class="sub">${escapeHtml(a.actor_email)} (${escapeHtml(a.actor_role)}) · ${escapeHtml(a.entity_id||"")}</div><div class="sub">${a.created_at?escapeHtml(new Date(a.created_at).toLocaleString()):""}</div></div>`).join(""):'<p class="sub">Audit log မရှိသေးပါ။ SQL migration run ပြီးနောက် activity အသစ်များ မှတ်တမ်းဝင်ပါမည်။</p>'}
 async function heartbeat(){if(!currentProfile)return;const {error}=await sb.from("admin_presence").upsert({user_id:currentProfile.id,page:"Master Admin",last_seen_at:new Date().toISOString()},{onConflict:"user_id"});if(error)console.warn("Presence:",error.message)}
+  function startMasterRealtime(){
+  if(masterChannel){
+    sb.removeChannel(masterChannel);
+    masterChannel=null;
+  }
+
+  masterChannel=sb.channel("master-admin-live")
+    .on("postgres_changes",{
+      event:"*",
+      schema:"public",
+      table:"orders"
+    },()=>refreshAll().catch(e=>toast(e.message)))
+    .on("postgres_changes",{
+      event:"*",
+      schema:"public",
+      table:"deposits"
+    },()=>refreshAll().catch(e=>toast(e.message)))
+    .on("postgres_changes",{
+      event:"*",
+      schema:"public",
+      table:"admin_activity_logs"
+    },()=>loadActivity().catch(e=>toast(e.message)))
+    .on("postgres_changes",{
+      event:"*",
+      schema:"public",
+      table:"admin_presence"
+    },()=>loadPresence().catch(e=>toast(e.message)))
+    .subscribe(status=>{
+      if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){
+        toast("Master Realtime connection lost. Check connection.");
+      }
+    });
+  }
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();setLoginError("");$("loginSubmit").disabled=true;try{const {data,error}=await sb.auth.signInWithPassword({email:$("loginEmail").value.trim(),password:$("loginPassword").value});if(error)throw error;await verifyMaster(data.session)}catch(err){setLoginError(err.message||"Login failed")}finally{$("loginSubmit").disabled=false}});
-$("logoutBtn").addEventListener("click",async()=>{await sb.from("admin_presence").delete().eq("user_id",currentProfile.id);await sb.auth.signOut();location.reload()});$("refreshBtn").addEventListener("click",refreshAll);$("auditRefresh").addEventListener("click",()=>loadActivity().catch(e=>toast(e.message)));$("qSearch").addEventListener("input",renderQueue);$("pillBar").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;activeFilter=b.dataset.filter;renderQueue()});
+$("logoutBtn").addEventListener("click",async()=>{
+  if(masterChannel){
+    await sb.removeChannel(masterChannel);
+    masterChannel=null;
+  }
+  await sb.from("admin_presence").delete().eq("user_id",currentProfile.id);
+  await sb.auth.signOut();
+  location.reload();
+});
+  $("refreshBtn").addEventListener("click",refreshAll);$("auditRefresh").addEventListener("click",()=>loadActivity().catch(e=>toast(e.message)));$("qSearch").addEventListener("input",renderQueue);$("pillBar").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;activeFilter=b.dataset.filter;renderQueue()});
 $("queueList").addEventListener("click",async e=>{const b=e.target.closest("[data-order-action]");if(!b)return;const id=b.dataset.orderId,a=b.dataset.orderAction;if(!id||!["approve","reject","complete"].includes(a))return;let note="";if(a==="reject"){const v=prompt("Reject လုပ်ရသည့် အကြောင်းရင်းကို ထည့်ပါ။");if(v===null)return;note=v.trim();if(!note){toast("Reject reason ထည့်ရန် လိုအပ်ပါသည်။");return}}else{const v=prompt(`${a.toUpperCase()} note (မထည့်လည်းရပါသည်):`,"");if(v===null)return;note=v.trim()}if(!confirm(`Order ${id} ကို ${a.toUpperCase()} လုပ်မှာ သေချာပါသလား။`))return;b.disabled=true;try{const r=a==="complete"?await sb.rpc("admin_complete_order",{p_order_id:id,p_note:note}):await sb.rpc("admin_review_order",{p_order_id:id,p_status:a==="approve"?"approved":"rejected",p_note:note});if(r.error)throw r.error;toast("Order action အောင်မြင်ပါသည်။");await refreshAll()}catch(err){toast("Order action failed: "+err.message);b.disabled=false}});
 $("depositQueueList").addEventListener("click",async e=>{const b=e.target.closest("[data-deposit-action]");if(!b)return;const id=b.dataset.depositId,a=b.dataset.depositAction;let note="";if(a==="reject"){const v=prompt("Deposit Reject အကြောင်းရင်း:");if(v===null)return;note=v.trim();if(!note){toast("Reject reason ထည့်ရန်လိုသည်။");return}}else{const v=prompt("Approve note (optional):","");if(v===null)return;note=v.trim()}if(!confirm(`Deposit ${id} ကို ${a.toUpperCase()} လုပ်မှာ သေချာပါသလား။`))return;b.disabled=true;try{const {error}=await sb.rpc("admin_review_deposit",{p_deposit_id:id,p_status:a==="approve"?"approved":"rejected",p_note:note});if(error)throw error;toast("Deposit action အောင်မြင်ပါသည်။");await refreshAll()}catch(err){toast("Deposit action failed: "+err.message);b.disabled=false}});
 $("adminBody").addEventListener("click",async e=>{const b=e.target.closest("[data-admin-id]");if(!b)return;const id=b.dataset.adminId,role=b.dataset.adminRole,status=b.dataset.adminStatus;if(!id||!["admin1","admin2"].includes(role)||!["active","banned"].includes(status))return;if(!confirm(`ဤ ${role} account ကို ${status} ပြောင်းမှာ သေချာပါသလား။`))return;b.disabled=true;try{const {error}=await sb.rpc("master_set_admin_account",{p_user_id:id,p_role:role,p_status:status});if(error)throw error;toast("Admin status ပြောင်းလဲပြီးပါပြီ။");await refreshAll()}catch(err){toast("Admin status update failed: "+err.message);b.disabled=false}});
