@@ -77,7 +77,25 @@
       <input id="loginEmail" type="email" placeholder="Master Admin Email" autocomplete="username" required />
       <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password" required />
       <button class="gold" id="loginSubmit" type="submit">Login</button>
+    <button class="ghost" id="forgotPasswordBtn" type="button">Forgot Password </button>
       <div id="loginError" class="sub" style="color:var(--bad)" role="alert"></div>
+<form id="masterResetForm" class="panel hidden" style="width:100%;max-width:390px;display:grid;gap:12px;margin-top:12px">
+  <div style="font-weight:950;font-size:15px">Master Admin Password Recovery</div>
+  <div class="sub">Master Admin Gmail သို့ 6-digit OTP ပို့ပါမည်။</div>
+
+  <input id="resetEmail" type="email" placeholder="Master Admin Email" required />
+  <button class="ghost" id="sendResetOtpBtn" type="button">Send / Resend OTP</button>
+
+  <input id="resetOtp" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6-Digit OTP" required />
+  <input id="resetNewPassword" type="password" minlength="8" placeholder="New Password (8+ characters)" required />
+  <input id="resetConfirmPassword" type="password" minlength="8" placeholder="Confirm New Password" required />
+
+  <button class="gold" id="verifyResetOtpBtn" type="submit">Verify OTP & Save Password</button>
+  <button class="ghost" id="backToLoginBtn" type="button">Back to Login</button>
+
+  <div id="resetError" class="sub" style="color:var(--bad)" role="alert"></div>
+  <div id="resetInfo" class="sub" style="color:var(--ok)" role="status"></div>
+</form>
     </form>
   </section>
 
@@ -508,6 +526,114 @@
     $("exportFinanceCsv").onclick = () => downloadCsv("safezone-master-wallet-ledger.csv", ["ID","UID","Type","Amount","Note","Created"], walletTxRows.map(w => [w.id, w.user_id, w.type || w.transaction_type, w.amount, w.note || w.description, w.created_at]));
     $("refreshBtn").onclick = refreshAll;
     $("auditRefresh").onclick = refreshAll;
+        $("forgotPasswordBtn").onclick = () => {
+      $("resetEmail").value = $("loginEmail").value.trim();
+      $("loginForm").classList.add("hidden");
+      $("masterResetForm").classList.remove("hidden");
+      $("resetError").textContent = "";
+      $("resetInfo").textContent = "";
+    };
+
+    $("backToLoginBtn").onclick = () => {
+      $("masterResetForm").classList.add("hidden");
+      $("loginForm").classList.remove("hidden");
+    };
+
+    $("sendResetOtpBtn").onclick = async () => {
+      const email = $("resetEmail").value.trim();
+      $("resetError").textContent = "";
+      $("resetInfo").textContent = "";
+
+      if (!email) {
+        $("resetError").textContent = "Master Admin email ထည့်ပါ။";
+        return;
+      }
+
+      $("sendResetOtpBtn").disabled = true;
+
+      try {
+        const { error } = await sb.auth.resetPasswordForEmail(email);
+        if (error) throw error;
+
+        $("resetInfo").textContent = "Recovery OTP ကို Gmail သို့ ပို့ပြီးပါပြီ။";
+      } catch (err) {
+        $("resetError").textContent = err.message;
+      } finally {
+        $("sendResetOtpBtn").disabled = false;
+      }
+    };
+
+    $("masterResetForm").onsubmit = async e => {
+      e.preventDefault();
+
+      $("resetError").textContent = "";
+      $("resetInfo").textContent = "";
+
+      const email = $("resetEmail").value.trim();
+      const token = $("resetOtp").value.trim();
+      const password = $("resetNewPassword").value;
+      const confirmPassword = $("resetConfirmPassword").value;
+
+      if (!/^[0-9]{6}$/.test(token)) {
+        $("resetError").textContent = "6-digit OTP မှန်ကန်စွာထည့်ပါ။";
+        return;
+      }
+
+      if (password.length < 8) {
+        $("resetError").textContent = "Password အနည်းဆုံး 8 characters ရှိရပါမယ်။";
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        $("resetError").textContent = "Password နှစ်ခု မတူပါ။";
+        return;
+      }
+
+      $("verifyResetOtpBtn").disabled = true;
+
+      try {
+        const { data, error } = await sb.auth.verifyOtp({
+          email,
+          token,
+          type: "recovery"
+        });
+
+        if (error) throw error;
+        if (!data?.user?.id) throw Error("OTP verification မအောင်မြင်ပါ။");
+
+        const { data: profile, error: profileError } = await sb
+          .from("profiles")
+          .select("id,role,status")
+          .eq("id", data.user.id)
+          .maybeSingle();
+
+        if (profileError) throw profileError;
+
+        if (!profile || profile.role !== "super_admin" || profile.status !== "active") {
+          await sb.auth.signOut();
+          throw Error("Active Super Admin account only.");
+        }
+
+        const { error: updateError } = await sb.auth.updateUser({ password });
+        if (updateError) throw updateError;
+
+        await sb.auth.signOut();
+
+        $("masterResetForm").reset();
+        $("masterResetForm").classList.add("hidden");
+        $("loginForm").classList.remove("hidden");
+        $("loginPassword").value = "";
+        $("loginEmail").value = email;
+
+        alert("Password အသစ်သတ်မှတ်ပြီးပါပြီ။ Login ပြန်ဝင်ပါ။");
+
+      } catch (err) {
+        $("resetError").textContent = err.message || "Password reset မအောင်မြင်ပါ။";
+        try { await sb.auth.signOut(); } catch (_) {}
+      } finally {
+        $("verifyResetOtpBtn").disabled = false;
+      }
+    };
     $("loginForm").onsubmit = async e => {
       e.preventDefault(); $("loginError").textContent = ""; $("loginSubmit").disabled = true;
       try {
