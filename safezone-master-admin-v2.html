@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#090713" />
+  <title>SafeZone Master Admin</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root{
+      --bg:#090713;--card:rgba(24,18,48,.95);--card2:rgba(35,26,70,.98);
+      --line:rgba(129,140,248,.26);--linehi:rgba(251,191,36,.55);
+      --text:#f5f3ff;--muted:#a8a3c7;--gold:#fbbf24;--cyan:#22d3ee;
+      --ok:#34d399;--bad:#fb7185;--info:#818cf8;--purple:#a855f7;
+    }
+    *{box-sizing:border-box;min-width:0}
+    html,body{margin:0;max-width:100%;overflow-x:hidden;background:radial-gradient(circle at 50% -12%,#2a1859 0%,var(--bg) 68%);color:var(--text);font:13px/1.5 "Noto Sans Myanmar",system-ui,sans-serif;padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+    .hidden{display:none!important}
+    .app{max-width:1120px;margin:0 auto;padding:12px}
+    .top{position:sticky;top:0;z-index:40;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-radius:18px;background:rgba(12,9,24,.95);backdrop-filter:blur(16px);border:1px solid var(--line)}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:950;color:#090713;background:linear-gradient(135deg,var(--gold),var(--purple),var(--cyan))}
+    .badge-tier{font-size:10px;padding:2px 8px;border-radius:999px;color:var(--gold);background:rgba(251,191,36,.16);border:1px solid rgba(251,191,36,.45);font-weight:900}
+    .sub{font-size:11px;color:var(--muted)}
+    .actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+    button,input,select{font:inherit;color:var(--text);font-size:12px;border-radius:11px;border:1px solid var(--line);background:var(--card2);padding:8px 11px}
+    button{cursor:pointer;font-weight:800}
+    button:disabled{opacity:.55;cursor:wait}
+    .gold{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#090713;border-color:transparent}
+    .ok{background:rgba(52,211,153,.16);color:var(--ok);border-color:rgba(52,211,153,.45)}
+    .bad{background:rgba(251,113,133,.16);color:var(--bad);border-color:rgba(251,113,133,.45)}
+    .ghost{background:rgba(129,140,248,.14)}
+    .copy{padding:3px 7px;font-size:10px;background:rgba(34,211,238,.12);border-color:rgba(34,211,238,.35);color:var(--cyan)}
+    .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}
+    @media(min-width:760px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+    .kpi small{color:var(--muted);font-size:10px;font-weight:800;text-transform:uppercase}
+    .kpi strong{display:block;font-size:19px;font-weight:950;margin-top:4px}
+    .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+    .panel-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+    .panel-top h2{margin:0;font-size:14px;font-weight:950}
+    .pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+    .pill{padding:6px 11px;border-radius:999px;font-size:11px;color:var(--muted);background:rgba(15,11,32,.8);white-space:nowrap}
+    .pill.active{color:#fff;background:#4f46e5;border-color:var(--info)}
+    .row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;padding:11px 13px;margin-top:8px;border-radius:14px;background:rgba(13,9,28,.85);border:1px solid rgba(129,140,248,.16)}
+    .row.pending{border-left:4px solid var(--gold)}
+    .row.approved,.row.completed,.row.active{border-left:4px solid var(--ok)}
+    .row.rejected,.row.banned{border-left:4px solid var(--bad)}
+    .row.overdue{outline:1px solid rgba(251,113,133,.55)}
+    .tag{display:inline-block;padding:3px 8px;border-radius:999px;font-size:10px;font-weight:850}
+    .tag.pending{background:rgba(251,191,36,.16);color:var(--gold)}
+    .tag.approved,.tag.completed,.tag.active{background:rgba(52,211,153,.16);color:var(--ok)}
+    .tag.rejected,.tag.banned{background:rgba(251,113,133,.16);color:var(--bad)}
+    .control-item,.audit-item{padding:10px 12px;margin-top:8px;border-radius:12px;background:rgba(13,9,28,.85);border:1px solid rgba(129,140,248,.16);font-size:12px}
+    .control-item{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px}
+    .table-wrap{overflow-x:auto}
+    table{width:100%;min-width:560px;border-collapse:collapse;font-size:12px}
+    th,td{padding:9px;border-bottom:1px solid rgba(129,140,248,.15);text-align:left}
+    th{color:var(--muted);font-size:10.5px}
+    .dock{position:fixed;left:0;right:0;bottom:0;z-index:45;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:rgba(12,9,24,.97);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+    .dock button{background:transparent;border-color:transparent;color:var(--muted);font-size:10px;padding:7px 2px}
+    .dock button.active{background:rgba(129,140,248,.22);color:#fff;border-color:var(--line)}
+    .toast{position:fixed;right:12px;bottom:84px;z-index:60;padding:10px 14px;border-radius:13px;font-size:12px;font-weight:800;background:#171133;border:1px solid var(--linehi);max-width:calc(100vw - 24px)}
+  </style>
+</head>
+<body>
+
+  <section id="loginGate" style="position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 50% -12%,#2a1859 0%,#090713 66%)">
+    <form id="loginForm" class="panel" style="width:100%;max-width:390px;display:grid;gap:12px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="logo">SZ</div>
+        <div>
+          <div style="font-weight:950;font-size:16px">SafeZone Master Admin</div>
+          <div class="sub">Tier 0 · Super Admin Secure Sign In</div>
+        </div>
+      </div>
+      <input id="loginEmail" type="email" placeholder="Master Admin Email" autocomplete="username" required />
+      <input id="loginPassword" type="password" placeholder="Password" autocomplete="current-password" required />
+      <button class="gold" id="loginSubmit" type="submit">Login</button>
+    <button class="ghost" id="forgotPasswordBtn" type="button">Forgot Password </button>
+      <div id="loginError" class="sub" style="color:var(--bad)" role="alert"></div>
+    </form>
+    <form id="masterResetForm" class="panel hidden" style="position:fixed;inset:0;margin:auto;height:fit-content;z-index:110;width:100%;max-width:390px;display:grid;gap:12px">
+      <div style="font-weight:950;font-size:15px">Master Admin Password Recovery</div>
+      <div class="sub">Master Admin Gmail သို့ 6-digit OTP ပို့ပါမည်။</div>
+
+      <input id="resetEmail" type="email" placeholder="Master Admin Email" />
+      <button class="ghost" id="sendResetOtpBtn" type="button">Send / Resend OTP</button>
+
+      <input id="resetOtp" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="6-Digit OTP" />
+      <input id="resetNewPassword" type="password" minlength="8" placeholder="New Password (8+ characters)" />
+      <input id="resetConfirmPassword" type="password" minlength="8" placeholder="Confirm New Password" />
+
+      <button class="gold" id="verifyResetOtpBtn" type="submit">Verify OTP &amp; Save Password</button>
+      <button class="ghost" id="backToLoginBtn" type="button">Back to Login</button>
+
+      <div id="resetError" class="sub" style="color:var(--bad)" role="alert"></div>
+      <div id="resetInfo" class="sub" style="color:var(--ok)" role="status"></div>
+    </form>
+  </section>
+
+  <div id="masterApp" class="hidden">
+    <div class="app">
+      <header class="top">
+        <div class="brand">
+          <div class="logo">SZ</div>
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;font-weight:950;font-size:14px">
+              <span>SafeZone Master</span><span class="badge-tier">TIER 0</span>
+            </div>
+            <div class="sub">SAFEZONE GAMING &amp; MOBILE STORE — 24/7 Instant Recharge</div>
+          </div>
+        </div>
+        <div class="actions">
+          <span id="masterIdentity" class="sub"></span>
+          <button class="ghost" id="langBtn" type="button">English</button>
+          <button class="ghost" id="refreshBtn" type="button">↻</button>
+          <button class="bad" id="logoutBtn" type="button">Logout</button>
+        </div>
+      </header>
+
+      <!-- Overview KPIs -->
+      <section class="kpis">
+        <div class="kpi"><small data-en="Completed Revenue" data-mm="ရောင်းအားစုစုပေါင်း">ရောင်းအားစုစုပေါင်း</small><strong id="kRev">0 Ks</strong></div>
+        <div class="kpi"><small data-en="Net Profit" data-mm="အသားတင်အမြတ်">အသားတင်အမြတ်</small><strong id="kPro" style="color:var(--ok)">0 Ks</strong></div>
+        <div class="kpi"><small data-en="Pending Orders" data-mm="စောင့်ဆိုင်းအော်ဒါ">စောင့်ဆိုင်းအော်ဒါ</small><strong id="kPen" style="color:var(--gold)">0</strong></div>
+        <div class="kpi"><small data-en="Customers" data-mm="Customer စုစုပေါင်း">Customer စုစုပေါင်း</small><strong id="kCust" style="color:var(--cyan)">0</strong></div>
+      </section>
+
+      <!-- Tab: Queue (Orders & Deposits) -->
+      <section id="tab-queue" class="panel">
+        <div class="panel-top">
+          <h2 data-en="Orders & Top-Ups Queue" data-mm="အော်ဒါနှင့် ငွေဖြည့်မှုများ">အော်ဒါနှင့် ငွေဖြည့်မှုများ</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <input id="qSearch" placeholder="Search ID, UID, player..." />
+            <button class="ghost" id="slaBtn" type="button">SLA: Newest</button>
+            <button class="gold" id="exportOrdersCsv" type="button">⇩ CSV</button>
+          </div>
+        </div>
+        <div class="pills" id="pillBar"></div>
+        <div id="queueList"></div>
+      </section>
+      <section id="depositQueuePanel" class="panel">
+        <div class="panel-top">
+          <h2 data-en="Deposit Review Queue" data-mm="ငွေသွင်းမှု စစ်ဆေးရန်">ငွေသွင်းမှု စစ်ဆေးရန်</h2>
+          <span class="tag approved" id="depositCount">0 Pending</span>
+        </div>
+        <div id="depositQueueList"></div>
+      </section>
+
+      <!-- Tab: Customers -->
+      <section id="tab-customers" class="panel hidden">
+        <div class="panel-top">
+          <h2 data-en="Customer Directory" data-mm="Customer စာရင်း">Customer စာရင်း</h2>
+          <input id="custSearch" placeholder="Search email, name, UID..." />
+        </div>
+        <div class="sub" style="margin-bottom:8px" data-en="Read-only inspection unless a dedicated super_admin customer status RPC is deployed." data-mm="Customer status ပြင်ဆင်ရန် backend RPC သီးခြားလိုအပ်ပါသည်။">Customer status ပြင်ဆင်ရန် backend RPC သီးခြားလိုအပ်ပါသည်။</div>
+        <div id="customerList"></div>
+      </section>
+
+      <!-- Tab: Finance -->
+      <section id="tab-finance" class="panel hidden">
+        <div class="panel-top">
+          <h2 data-en="Finance & Wallet Ledger" data-mm="ငွေကြေးနှင့် Wallet စာရင်း">ငွေကြေးနှင့် Wallet စာရင်း</h2>
+          <button class="gold" id="exportFinanceCsv" type="button">⇩ CSV</button>
+        </div>
+        <div class="sub" style="margin-bottom:10px" data-en="Direct client-side wallet edits are disabled for safety. Use audited backend RPCs only." data-mm="လုံခြုံရေးအရ Client မှ Wallet တိုက်ရိုက်ပြင်ခွင့် ပိတ်ထားပါသည်။">လုံခြုံရေးအရ Client မှ Wallet တိုက်ရိုက်ပြင်ခွင့် ပိတ်ထားပါသည်။</div>
+        <div id="walletLedgerList"></div>
+      </section>
+
+      <!-- Tab: Admins -->
+      <section id="tab-admins" class="panel hidden">
+        <div class="panel-top">
+          <h2 data-en="Admin 1 & Admin 2 Access" data-mm="Admin 1 နှင့် Admin 2 စီမံခန့်ခွဲမှု">Admin 1 နှင့် Admin 2 စီမံခန့်ခွဲမှု</h2>
+          <span class="tag approved">Tier 0 Superior</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Role</th><th>Email / Name</th><th>Status</th><th>Controls</th></tr></thead>
+            <tbody id="adminBody"></tbody>
+          </table>
+        </div>
+        <div class="panel-top" style="margin-top:16px">
+          <h2 data-en="Live Admin Presence" data-mm="Admin Online/Offline အခြေအနေ">Admin Online/Offline အခြေအနေ</h2>
+          <span class="sub">Online = heartbeat &lt; 2 min</span>
+        </div>
+        <div id="presenceList"></div>
+      </section>
+
+      <!-- Tab: Ops -->
+      <section id="tab-ops" class="panel hidden">
+        <div class="panel-top">
+          <h2 data-en="Emergency Security Controls" data-mm="အရေးပေါ် လုံခြုံရေး ထိန်းချုပ်မှုများ">အရေးပေါ် လုံခြုံရေး ထိန်းချုပ်မှုများ</h2>
+          <span class="tag approved">Tier 0 Only</span>
+        </div>
+        <div id="masterControlList"></div>
+        <div class="panel-top" style="margin-top:16px">
+          <h2 data-en="Google Sheet Price Sync & Packages" data-mm="Google Sheet ဈေးနှုန်း Sync နှင့် Package များ">Google Sheet ဈေးနှုန်း Sync နှင့် Package များ</h2>
+          <span id="opsSyncTime" class="sub">—</span>
+        </div>
+        <div id="opsPackages"></div>
+      </section>
+
+      <!-- Tab: Audit -->
+      <section id="tab-audit" class="panel hidden">
+        <div class="panel-top">
+          <h2 data-en="Audit Center" data-mm="Audit မှတ်တမ်းစင်တာ">Audit မှတ်တမ်းစင်တာ</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <input id="auditSearch" placeholder="Search actor, action, ID..." />
+            <button class="ghost" id="auditRefresh" type="button">↻</button>
+          </div>
+        </div>
+        <div id="auditList"></div>
+      </section>
+    </div>
+
+    <nav class="dock">
+      <button class="active" data-t="queue" type="button">Queue</button>
+      <button data-t="customers" type="button">Users</button>
+      <button data-t="finance" type="button">Finance</button>
+      <button data-t="admins" type="button">Admins</button>
+      <button data-t="ops" type="button">Ops</button>
+      <button data-t="audit" type="button">Audit</button>
+    </nav>
+    <div id="toast" class="toast hidden" role="status"></div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://czxrvgeqmrhtvusmqgmd.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_h-rq2DAAldgDvjOd4XHnuA_Lppmm6dg";
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+
+    const $ = id => document.getElementById(id);
+    const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const money = v => Number(v || 0).toLocaleString("en-US") + " Ks";
+    let currentLang = "mm", currentProfile = null, activeFilter = "all", oldestFirst = false, masterChannel = null;
+    let orderRows = [], depositRows = [], customerRows = [], walletTxRows = [], adminRows = [], presenceRows = [], activityRows = [], masterControls = [], packageRows = [];
+
+    function toast(m){ const e = $("toast"); e.textContent = m; e.classList.remove("hidden"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.add("hidden"), 3200); }
+    const CONTROL_META = {
+      global_lockdown: ["Global Lockdown", "Order နှင့် Deposit အသစ်တင်ခြင်းအားလုံး ပိတ်မည်။"],
+      maintenance_mode: ["Maintenance Mode", "ပြုပြင်ထိန်းသိမ်းချိန်တွင် Order နှင့် Deposit အသစ်တင်ခြင်း ပိတ်မည်။"],
+      orders_locked: ["Orders Lock", "Order အသစ်တင်ခြင်းကိုသာ ပိတ်မည်။"],
+      deposits_locked: ["Deposits Lock", "Deposit အသစ်တင်ခြင်းကိုသာ ပိတ်မည်။"]
+    };
+
+    async function verifyMaster(session){
+      if (!session) throw Error("Session မရှိပါ။");
+      const { data, error } = await sb.from("profiles").select("id,email,role,status,display_name").eq("id", session.user.id).maybeSingle();
+      if (error) throw error;
+      if (!data || data.role !== "super_admin" || data.status !== "active") {
+        await sb.auth.signOut();
+        throw Error("Active Super Admin account only.");
+      }
+      currentProfile = data;
+      $("loginGate").classList.add("hidden");
+      $("masterApp").classList.remove("hidden");
+      $("masterIdentity").textContent = data.display_name || data.email || "Master Admin";
+      await refreshAll();
+      await heartbeat();
+      startMasterRealtime();
+    }
+
+    async function heartbeat(){
+      if (!currentProfile) return;
+      await sb.from("admin_presence").upsert({ user_id: currentProfile.id, page: "Master Admin", last_seen_at: new Date().toISOString() }, { onConflict: "user_id" });
+    }
+
+    async function refreshAll(){
+      if (!currentProfile) return;
+      $("refreshBtn").disabled = true;
+      try {
+        const [o, d, c, wt, pkg, sync, ctrl, adm, pres, act] = await Promise.all([
+          sb.from("admin_orders").select("*").order("created_at", { ascending: false }).limit(250),
+          sb.from("deposits").select("*").order("created_at", { ascending: false }).limit(250),
+          sb.from("profiles").select("id,email,display_name,role,status,created_at").eq("role", "customer").order("created_at", { ascending: false }).limit(250),
+          sb.from("wallet_transactions").select("*").order("created_at", { ascending: false }).limit(200),
+          sb.from("admin_game_packages").select("*").order("game_key").order("sort_order"),
+          sb.from("store_config").select("value").eq("key", "price_sync").maybeSingle(),
+          sb.rpc("master_get_store_controls"),
+          sb.from("profiles").select("id,email,display_name,role,status,created_at").in("role", ["admin1","admin2"]).order("role"),
+          sb.from("admin_presence").select("user_id,role,page,last_seen_at").order("last_seen_at", { ascending: false }),
+          sb.from("admin_activity_logs").select("*").order("created_at", { ascending: false }).limit(200)
+        ]);
+        if (o.error) throw o.error;
+        if (d.error) throw d.error;
+        orderRows = o.data || [];
+        depositRows = d.data || [];
+        customerRows = c.data || [];
+        walletTxRows = wt.data || [];
+        packageRows = pkg.data || [];
+        masterControls = ctrl.data || [];
+        adminRows = adm.data || [];
+        presenceRows = pres.data || [];
+        activityRows = act.data || [];
+        $("opsSyncTime").textContent = sync.data?.value?.synced_at ? "Synced: " + new Date(sync.data.value.synced_at).toLocaleString() : "No sync timestamp";
+        renderAll();
+      } catch (e) { toast("Load failed: " + (e.message || e)); }
+      finally { $("refreshBtn").disabled = false; }
+    }
+
+    function renderAll(){
+      const done = orderRows.filter(x => x.status === "completed");
+      const rev = done.reduce((s, x) => s + Number(x.price || 0), 0);
+      const cost = done.reduce((s, x) => s + Number(x.cost || 0), 0);
+      $("kRev").textContent = money(rev);
+      $("kPro").textContent = money(rev - cost);
+      $("kPen").textContent = orderRows.filter(x => x.status === "pending").length.toLocaleString();
+      $("kCust").textContent = customerRows.length.toLocaleString();
+      renderQueue();
+      renderDepositQueue();
+      renderCustomers();
+      renderFinance();
+      renderAdmins();
+      renderPresence();
+      renderControls();
+      renderOpsPackages();
+      renderAudit();
+    }
+
+    function renderQueue(){
+      const counts = { all: orderRows.length, pending: 0, approved: 0, completed: 0, rejected: 0 };
+      orderRows.forEach(x => { if (counts[x.status] !== undefined) counts[x.status]++; });
+      $("pillBar").innerHTML = Object.keys(counts).map(k => `<button class="pill ${activeFilter === k ? "active" : ""}" data-filter="${k}">${k.toUpperCase()} (${counts[k]})</button>`).join("");
+      const q = $("qSearch").value.trim().toLowerCase();
+      const rows = orderRows
+        .filter(x => activeFilter === "all" || x.status === activeFilter)
+        .filter(x => !q || [x.id, x.user_id, x.game, x.package_name, x.player_id, x.server_id].some(v => String(v || "").toLowerCase().includes(q)))
+        .sort((a, b) => (new Date(a.created_at) - new Date(b.created_at)) * (oldestFirst ? 1 : -1));
+      $("queueList").innerHTML = rows.map(o => {
+        const overdue = o.status === "pending" && (Date.now() - new Date(o.created_at || 0).getTime() > 1800000);
+        const btns = o.status === "pending"
+          ? `<button type="button" class="ok" data-order-action="approve" data-order-id="${esc(o.id)}">Approve</button><button type="button" class="bad" data-order-action="reject" data-order-id="${esc(o.id)}">Reject</button>`
+          : o.status === "approved" ? `<button type="button" class="gold" data-order-action="complete" data-order-id="${esc(o.id)}">Complete</button>` : "";
+        return `<div class="row ${esc(o.status)} ${overdue ? "overdue" : ""}">
+          <div style="flex:1">
+            <b>${esc(o.game)} · ${esc(o.package_name)}</b>
+            <div class="sub">ID: ${esc(o.id)} <button class="copy" type="button" data-copy="${esc(o.id)}">Copy</button></div>
+            <div class="sub">UID: ${esc(o.user_id)} <button class="copy" type="button" data-copy="${esc(o.user_id)}">Copy</button></div>
+            <div class="sub">Player: ${esc(o.player_id)} · ${money(o.price)} · Cost ${money(o.cost)}</div>
+            <div class="sub">${o.created_at ? new Date(o.created_at).toLocaleString() : ""} ${overdue ? '· <b style="color:var(--bad)">SLA &gt;30m</b>' : ""}</div>
+            <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${btns}</div>
+          </div>
+          <span class="tag ${esc(o.status)}">${esc(o.status).toUpperCase()}</span>
+        </div>`;
+      }).join("") || '<p class="sub">No orders found.</p>';
+    }
+
+    function renderDepositQueue(){
+      const pending = depositRows.filter(x => x.status === "pending").length;
+      $("depositCount").textContent = `${pending} Pending · ${depositRows.length} Total`;
+      $("depositQueueList").innerHTML = depositRows.map(d => `
+        <div class="row ${esc(d.status)}">
+          <div style="flex:1">
+            <b>${money(d.amount)} · ${esc(d.payment_method)}</b>
+            <div class="sub">UID: ${esc(d.user_id)} <button class="copy" type="button" data-copy="${esc(d.user_id)}">Copy</button></div>
+            <div class="sub">TX: ${esc(d.transaction_id || "—")} ${d.transaction_id ? `<button class="copy" type="button" data-copy="${esc(d.transaction_id)}">Copy</button>` : ""}</div>
+            <div class="sub">${d.created_at ? new Date(d.created_at).toLocaleString() : ""}</div>
+            ${d.status === "pending" ? `<div style="display:flex;gap:6px;margin-top:6px"><button type="button" class="ok" data-deposit-action="approve" data-deposit-id="${esc(d.id)}">Approve</button><button type="button" class="bad" data-deposit-action="reject" data-deposit-id="${esc(d.id)}">Reject</button></div>` : ""}
+          </div>
+          <span class="tag ${esc(d.status)}">${esc(d.status).toUpperCase()}</span>
+        </div>`).join("") || '<p class="sub">No deposits found.</p>';
+    }
+
+    function renderCustomers(){
+      const q = $("custSearch").value.trim().toLowerCase();
+      const rows = customerRows.filter(c => !q || [c.id, c.email, c.display_name, c.status].join(" ").toLowerCase().includes(q));
+      $("customerList").innerHTML = rows.map(c => `
+        <div class="row ${esc(c.status)}">
+          <div style="flex:1">
+            <b>${esc(c.display_name || c.email || "Customer")}</b>
+            <div class="sub">${esc(c.email || "")}</div>
+            <div class="sub">UID: ${esc(c.id)} <button class="copy" type="button" data-copy="${esc(c.id)}">Copy</button></div>
+          </div>
+          <span class="tag ${esc(c.status)}">${esc(c.status).toUpperCase()}</span>
+        </div>`).join("") || '<p class="sub">No customers found.</p>';
+    }
+
+    function renderFinance(){
+      $("walletLedgerList").innerHTML = walletTxRows.map(x => `
+        <div class="audit-item">
+          <div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(x.type || x.transaction_type || "Transaction")}</b><b>${money(x.amount)}</b></div>
+          <div class="sub">UID: ${esc(x.user_id)} · ${esc(x.note || x.description || "—")}</div>
+          <div class="sub">${x.created_at ? new Date(x.created_at).toLocaleString() : ""}</div>
+        </div>`).join("") || '<p class="sub">No wallet transactions loaded.</p>';
+    }
+
+    function renderAdmins(){
+      $("adminBody").innerHTML = adminRows.map(a => {
+        const next = a.status === "active" ? "banned" : "active";
+        return `<tr>
+          <td><b>${esc(a.role)}</b></td>
+          <td>${esc(a.email || a.display_name || a.id)}</td>
+          <td><span class="tag ${a.status === "active" ? "approved" : "rejected"}">${esc(a.status)}</span></td>
+          <td><button type="button" class="${next === "banned" ? "bad" : "ok"}" data-admin-id="${esc(a.id)}" data-admin-role="${esc(a.role)}" data-admin-status="${next}">${next === "banned" ? "Disable" : "Enable"}</button></td>
+        </tr>`;
+      }).join("") || '<tr><td colspan="4">No admin accounts found.</td></tr>';
+    }
+
+    function renderPresence(){
+      $("presenceList").innerHTML = presenceRows.map(p => {
+        const online = Date.now() - new Date(p.last_seen_at).getTime() < 120000;
+        return `<div class="control-item"><div><strong>${esc(p.role)} · ${esc(p.page)}</strong><div class="sub">${esc(p.user_id)} · ${new Date(p.last_seen_at).toLocaleString()}</div></div><span class="tag ${online ? "approved" : "rejected"}">${online ? "ONLINE" : "OFFLINE"}</span></div>`;
+      }).join("") || '<p class="sub">No presence records.</p>';
+    }
+
+    function renderControls(){
+      $("masterControlList").innerHTML = masterControls.map(c => {
+        const m = CONTROL_META[c.control_key] || [c.control_key, ""];
+        const en = c.enabled === true;
+        return `<div class="control-item"><div><strong>${esc(m[0])}</strong><div class="sub">${esc(m[1])}</div></div><div style="display:flex;gap:8px;align-items:center"><span class="tag ${en ? "rejected" : "approved"}">${en ? "LOCKED" : "UNLOCKED"}</span><button type="button" class="${en ? "ok" : "bad"}" data-control="${esc(c.control_key)}" data-enabled="${en ? "false" : "true"}">${en ? "Unlock" : "Lock"}</button></div></div>`;
+      }).join("") || '<p class="sub">No controls loaded.</p>';
+    }
+
+    function renderOpsPackages(){
+      const paused = packageRows.filter(p => !p.active).length;
+      $("opsPackages").innerHTML = `<div class="sub" style="margin-bottom:8px">Total packages: ${packageRows.length} · Paused/Inactive: ${paused}</div>` +
+        packageRows.slice(0, 60).map(p => `<div class="control-item"><div><b>${esc(p.game_key)} · ${esc(p.name)}</b><div class="sub">Sell ${money(p.price)} · Cost ${money(p.cost)}</div></div><span class="tag ${p.active ? "approved" : "rejected"}">${p.active ? "ACTIVE" : "PAUSED"}</span></div>`).join("");
+    }
+
+    function renderAudit(){
+      const q = $("auditSearch").value.trim().toLowerCase();
+      const rows = activityRows.filter(a => !q || [a.actor_email, a.actor_role, a.action, a.entity, a.entity_id, a.summary].join(" ").toLowerCase().includes(q));
+      $("auditList").innerHTML = rows.map(a => `
+        <div class="audit-item">
+          <b>${esc(a.entity)} · ${esc(a.action)}</b>
+          <div class="sub">${esc(a.summary || "")}</div>
+          <div class="sub">${esc(a.actor_email)} (${esc(a.actor_role)}) · ${esc(a.entity_id || "")}</div>
+          <div class="sub">${a.created_at ? new Date(a.created_at).toLocaleString() : ""}</div>
+        </div>`).join("") || '<p class="sub">No audit logs found.</p>';
+    }
+
+    function downloadCsv(filename, header, rows){
+      const csv = [header, ...rows].map(r => r.map(v => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(",")).join("\r\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+      a.download = filename; a.click();
+    }
+
+    function startMasterRealtime(){
+      if (masterChannel) sb.removeChannel(masterChannel);
+      masterChannel = sb.channel("master-admin-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "orders" }, () => refreshAll())
+        .on("postgres_changes", { event: "*", schema: "public", table: "deposits" }, () => refreshAll())
+        .on("postgres_changes", { event: "*", schema: "public", table: "admin_activity_logs" }, () => refreshAll())
+        .on("postgres_changes", { event: "*", schema: "public", table: "admin_presence" }, () => refreshAll())
+        .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, () => refreshAll())
+        .subscribe();
+    }
+
+    document.addEventListener("click", async e => {
+      const cBtn = e.target.closest("[data-copy]");
+      if (cBtn) {
+        try { await navigator.clipboard.writeText(cBtn.dataset.copy); }
+        catch (_) {
+          const ta = document.createElement("textarea");
+          ta.value = cBtn.dataset.copy; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+        }
+        toast("Copied!"); return;
+      }
+      const fBtn = e.target.closest("[data-filter]");
+      if (fBtn) { activeFilter = fBtn.dataset.filter; renderQueue(); return; }
+      const ctrlBtn = e.target.closest("[data-control]");
+      if (ctrlBtn) {
+        const k = ctrlBtn.dataset.control, en = ctrlBtn.dataset.enabled === "true";
+        if (!confirm(`${CONTROL_META[k]?.[0] || k} → ${en ? "LOCK" : "UNLOCK"}?`)) return;
+        ctrlBtn.disabled = true;
+        try {
+          const { error } = await sb.rpc("master_set_store_control", { p_control_key: k, p_enabled: en });
+          if (error) throw error;
+          toast("Control updated."); await refreshAll();
+        } catch (err) { toast(err.message); ctrlBtn.disabled = false; }
+      }
+      const oBtn = e.target.closest("[data-order-action]");
+      if (oBtn) {
+        const id = oBtn.dataset.orderId, a = oBtn.dataset.orderAction;
+        const note = prompt(a === "reject" ? "Reject reason (required):" : "Note (optional):", "");
+        if (note === null || (a === "reject" && !note.trim())) return;
+        if (!confirm(`Order ${id} → ${a.toUpperCase()}?`)) return;
+        oBtn.disabled = true;
+        try {
+          const r = a === "complete"
+            ? await sb.rpc("admin_complete_order", { p_order_id: id, p_note: note.trim() })
+            : await sb.rpc("admin_review_order", { p_order_id: id, p_status: a === "approve" ? "approved" : "rejected", p_note: note.trim() });
+          if (r.error) throw r.error;
+          toast("Order updated."); await refreshAll();
+        } catch (err) { toast(err.message); oBtn.disabled = false; }
+      }
+      const dBtn = e.target.closest("[data-deposit-action]");
+      if (dBtn) {
+        const id = dBtn.dataset.depositId, a = dBtn.dataset.depositAction;
+        const note = prompt(a === "reject" ? "Reject reason (required):" : "Note (optional):", "");
+        if (note === null || (a === "reject" && !note.trim())) return;
+        if (!confirm(`Deposit ${id} → ${a.toUpperCase()}?`)) return;
+        dBtn.disabled = true;
+        try {
+          const { error } = await sb.rpc("admin_review_deposit", { p_deposit_id: id, p_status: a === "approve" ? "approved" : "rejected", p_note: note.trim() });
+          if (error) throw error;
+          toast("Deposit updated."); await refreshAll();
+        } catch (err) { toast(err.message); dBtn.disabled = false; }
+      }
+      const aBtn = e.target.closest("[data-admin-id]");
+      if (aBtn) {
+        const { adminId: id, adminRole: role, adminStatus: status } = aBtn.dataset;
+        if (!confirm(`Set ${role} status to ${status}?`)) return;
+        aBtn.disabled = true;
+        try {
+          const { error } = await sb.rpc("master_set_admin_account", { p_user_id: id, p_role: role, p_status: status });
+          if (error) throw error;
+          toast("Admin status updated."); await refreshAll();
+        } catch (err) { toast(err.message); aBtn.disabled = false; }
+      }
+    });
+
+    document.querySelectorAll(".dock button").forEach(b => b.addEventListener("click", () => {
+      const t = b.dataset.t;
+      ["queue","customers","finance","admins","ops","audit"].forEach(x => $("tab-" + x).classList.toggle("hidden", x !== t));
+      $("depositQueuePanel").classList.toggle("hidden", t !== "queue");
+      document.querySelectorAll(".dock button").forEach(x => x.classList.toggle("active", x === b));
+    }));
+
+    $("langBtn").onclick = () => {
+      currentLang = currentLang === "mm" ? "en" : "mm";
+      document.documentElement.lang = currentLang === "mm" ? "my" : "en";
+      document.querySelectorAll("[data-en][data-mm]").forEach(el => { el.textContent = el.getAttribute(currentLang === "mm" ? "data-mm" : "data-en"); });
+      $("langBtn").textContent = currentLang === "mm" ? "English" : "မြန်မာ";
+    };
+    $("qSearch").oninput = renderQueue;
+    $("custSearch").oninput = renderCustomers;
+    $("auditSearch").oninput = renderAudit;
+    $("slaBtn").onclick = () => { oldestFirst = !oldestFirst; $("slaBtn").textContent = oldestFirst ? "SLA: Oldest First" : "SLA: Newest"; renderQueue(); };
+    $("exportOrdersCsv").onclick = () => downloadCsv("safezone-master-orders.csv", ["ID","UID","Game","Package","Player","Price","Cost","Status","Created"], orderRows.map(o => [o.id, o.user_id, o.game, o.package_name, o.player_id, o.price, o.cost, o.status, o.created_at]));
+    $("exportFinanceCsv").onclick = () => downloadCsv("safezone-master-wallet-ledger.csv", ["ID","UID","Type","Amount","Note","Created"], walletTxRows.map(w => [w.id, w.user_id, w.type || w.transaction_type, w.amount, w.note || w.description, w.created_at]));
+    $("refreshBtn").onclick = refreshAll;
+    $("auditRefresh").onclick = refreshAll;
+        $("forgotPasswordBtn").onclick = () => {
+      $("resetEmail").value = $("loginEmail").value.trim();
+      $("loginForm").classList.add("hidden");
+      $("masterResetForm").classList.remove("hidden");
+      $("resetError").textContent = "";
+      $("resetInfo").textContent = "";
+    };
+
+    $("backToLoginBtn").onclick = () => {
+      $("masterResetForm").classList.add("hidden");
+      $("loginForm").classList.remove("hidden");
+    };
+
+    $("sendResetOtpBtn").onclick = async () => {
+      const email = $("resetEmail").value.trim();
+      $("resetError").textContent = "";
+      $("resetInfo").textContent = "";
+
+      if (!email) {
+        $("resetError").textContent = "Master Admin email ထည့်ပါ။";
+        return;
+      }
+
+      $("sendResetOtpBtn").disabled = true;
+
+      try {
+        const { error } = await sb.auth.resetPasswordForEmail(email);
+        if (error) throw error;
+
+        $("resetInfo").textContent = "Recovery OTP ကို Gmail သို့ ပို့ပြီးပါပြီ။";
+      } catch (err) {
+        $("resetError").textContent = err.message;
+      } finally {
+        $("sendResetOtpBtn").disabled = false;
+      }
+    };
+
+    $("masterResetForm").onsubmit = async e => {
+      e.preventDefault();
+
+      $("resetError").textContent = "";
+      $("resetInfo").textContent = "";
+
+      const email = $("resetEmail").value.trim();
+      const token = $("resetOtp").value.trim();
+      const password = $("resetNewPassword").value;
+      const confirmPassword = $("resetConfirmPassword").value;
+
+      if (!/^[0-9]{6}$/.test(token)) {
+        $("resetError").textContent = "6-digit OTP မှန်ကန်စွာထည့်ပါ။";
+        return;
+      }
+
+      if (password.length < 8) {
+        $("resetError").textContent = "Password အနည်းဆုံး 8 characters ရှိရပါမယ်။";
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        $("resetError").textContent = "Password နှစ်ခု မတူပါ။";
+        return;
+      }
+
+      $("verifyResetOtpBtn").disabled = true;
+
+      try {
+        const { data, error } = await sb.auth.verifyOtp({
+          email,
+          token,
+          type: "recovery"
+        });
+
+        if (error) throw error;
+        if (!data?.user?.id) throw Error("OTP verification မအောင်မြင်ပါ။");
+
+        const { data: profile, error: profileError } = await sb
+          .from("profiles")
+          .select("id,role,status")
+          .eq("id", data.user.id)
+          .maybeSingle();
+
+        if (profileError) throw profileError;
+
+        if (!profile || profile.role !== "super_admin" || profile.status !== "active") {
+          await sb.auth.signOut();
+          throw Error("Active Super Admin account only.");
+        }
+
+        const { error: updateError } = await sb.auth.updateUser({ password });
+        if (updateError) throw updateError;
+
+        await sb.auth.signOut();
+
+        $("masterResetForm").reset();
+        $("masterResetForm").classList.add("hidden");
+        $("loginForm").classList.remove("hidden");
+        $("loginPassword").value = "";
+        $("loginEmail").value = email;
+
+        alert("Password အသစ်သတ်မှတ်ပြီးပါပြီ။ Login ပြန်ဝင်ပါ။");
+
+      } catch (err) {
+        $("resetError").textContent = err.message || "Password reset မအောင်မြင်ပါ။";
+        try { await sb.auth.signOut(); } catch (_) {}
+      } finally {
+        $("verifyResetOtpBtn").disabled = false;
+      }
+    };
+    $("loginForm").onsubmit = async e => {
+      e.preventDefault(); $("loginError").textContent = ""; $("loginSubmit").disabled = true;
+      try {
+        const { data, error } = await sb.auth.signInWithPassword({ email: $("loginEmail").value.trim(), password: $("loginPassword").value });
+        if (error) throw error;
+        await verifyMaster(data.session);
+      } catch (err) { $("loginError").textContent = err.message || "Login failed"; }
+      finally { $("loginSubmit").disabled = false; }
+    };
+    $("logoutBtn").onclick = async () => {
+      if (masterChannel) await sb.removeChannel(masterChannel);
+      if (currentProfile) await sb.from("admin_presence").delete().eq("user_id", currentProfile.id);
+      await sb.auth.signOut();
+      location.reload();
+    };
+    sb.auth.getSession().then(({ data }) => { if (data.session) verifyMaster(data.session).catch(e => $("loginError").textContent = e.message); });
+    setInterval(() => { if (currentProfile) heartbeat().catch(() => {}); }, 30000);
+  </script>
+</body>
+</html>
