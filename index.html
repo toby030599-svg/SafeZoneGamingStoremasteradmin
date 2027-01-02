@@ -46,6 +46,19 @@
     .mc-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
     .mc-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:15px;font-weight:900;background:rgba(129,140,248,.16);border:1px solid rgba(129,140,248,.35);color:var(--cyan);flex:0 0 auto}
     .mc-slot{min-height:48px;border-radius:12px;border:1px dashed rgba(129,140,248,.28);background:rgba(24,18,48,.55);padding:9px 10px;font-size:11px;color:var(--muted)}
+    /* Phase 2: Read-only Admin Account & Permission Control styles */
+    .mc-subgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:8px}
+    @media(min-width:780px){.mc-subgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .mc-toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px}
+    .mc-toolbar input{flex:1 1 160px;min-width:0}
+    .mc-list{display:grid;gap:6px}
+    .mc-account-row{padding:9px 10px;border-radius:11px;background:rgba(24,18,48,.85);border:1px solid rgba(129,140,248,.22);display:grid;gap:4px}
+    .mc-matrix-wrap{overflow-x:auto;border-radius:11px;border:1px solid rgba(129,140,248,.22)}
+    .mc-matrix{width:100%;min-width:520px;border-collapse:collapse;font-size:11px}
+    .mc-matrix th,.mc-matrix td{padding:7px 8px;border-bottom:1px solid rgba(129,140,248,.16);text-align:left}
+    .mc-pill{display:inline-block;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:800}
+    .mc-pill.unverified{background:rgba(251,191,36,.15);color:var(--gold);border:1px solid rgba(251,191,36,.35)}
+    .mc-pill.pending{background:rgba(129,140,248,.16);color:var(--info);border:1px solid rgba(129,140,248,.35)}
     .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 12px}
     @media(min-width:760px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
     .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
@@ -277,29 +290,71 @@
         <div id="auditList"></div>
       </section>
 
-      <!-- Independent Tab: MASTER CONTROL (Phase 1 UI Shells Only) -->
+      <!-- Independent Tab: MASTER CONTROL (Phase 2: Card 1 Read-Only Implementation) -->
       <section id="tab-master-control" class="panel hidden" style="margin-top:12px">
         <div class="panel-top">
           <div>
             <h2 data-en="MASTER CONTROL" data-mm="MASTER CONTROL">MASTER CONTROL</h2>
-            <div class="sub" data-en="Independent Super Admin control center shell. Existing six menus remain unchanged." data-mm="သီးခြား Super Admin ထိန်းချုပ်ဗဟို UI shell ဖြစ်သည်။ လက်ရှိ Menu ၆ ခုကို မပြောင်းလဲထားပါ။">သီးခြား Super Admin ထိန်းချုပ်ဗဟို UI shell ဖြစ်သည်။ လက်ရှိ Menu ၆ ခုကို မပြောင်းလဲထားပါ။</div>
+            <div class="sub" data-en="Independent Super Admin control center. Existing six menus remain unchanged." data-mm="သီးခြား Super Admin ထိန်းချုပ်ဗဟို။ လက်ရှိ Menu ၆ ခုကို မပြောင်းလဲထားပါ။">သီးခြား Super Admin ထိန်းချုပ်ဗဟို။ လက်ရှိ Menu ၆ ခုကို မပြောင်းလဲထားပါ။</div>
           </div>
-          <span class="tag info" data-en="Phase 1 UI Shell" data-mm="Phase 1 UI Shell">Phase 1 UI Shell</span>
+          <span class="tag info" data-en="Phase 2 · Admin Control" data-mm="Phase 2 · Admin Control">Phase 2 · Admin Control</span>
         </div>
 
         <div class="mc-grid">
-          <article class="mc-card" id="mc-card-admins">
+          <article class="mc-card" id="mc-card-admins" style="grid-column:1 / -1">
             <div class="mc-card-head">
               <div style="display:flex;gap:8px;align-items:center">
                 <div class="mc-icon" aria-hidden="true">👤</div>
                 <div>
                   <div style="font-weight:900" data-en="Admin Account & Permission Control" data-mm="Admin အကောင့်နှင့် ခွင့်ပြုချက် ထိန်းချုပ်မှု">Admin အကောင့်နှင့် ခွင့်ပြုချက် ထိန်းချုပ်မှု</div>
-                  <div class="sub" data-en="Role assignment, access review, and privilege governance." data-mm="Role သတ်မှတ်မှု၊ ဝင်ရောက်ခွင့် စစ်ဆေးမှုနှင့် အခွင့်အာဏာ စီမံခန့်ခွဲမှု။">Role သတ်မှတ်မှု၊ ဝင်ရောက်ခွင့် စစ်ဆေးမှုနှင့် အခွင့်အာဏာ စီမံခန့်ခွဲမှု။</div>
+                  <div class="sub" data-en="Read-only Admin1/Admin2 directory, permission overview, and activity history. Status RPCs are unverified in source and disabled." data-mm="Read-only Admin1/Admin2 စာရင်း၊ ခွင့်ပြုချက်ခြုံငုံသုံးသပ်ချက်နှင့် လုပ်ဆောင်ချက်မှတ်တမ်း။ Status RPC များကို အတည်မပြုရသေး၍ ပိတ်ထားသည်။">Read-only Admin1/Admin2 စာရင်း၊ ခွင့်ပြုချက်ခြုံငုံသုံးသပ်ချက်နှင့် လုပ်ဆောင်ချက်မှတ်တမ်း။ Status RPC များကို အတည်မပြုရသေး၍ ပိတ်ထားသည်။</div>
                 </div>
               </div>
-              <span class="tag gold mc-status" data-en="Backend integration pending" data-mm="Backend integration pending">Backend integration pending</span>
+              <span class="tag gold mc-status" data-en="Read-only · RPC unverified" data-mm="Read-only · RPC unverified">Read-only · RPC unverified</span>
             </div>
-            <div class="mc-slot" data-en="Reserved content area for Phase 2 implementation." data-mm="Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။">Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။</div>
+
+            <div class="mc-slot" style="border-style:solid;background:rgba(13,9,28,.75)">
+              <div class="mc-toolbar">
+                <input id="mcAdminSearch" data-mc-admin-search data-en-ph="Search Admin1 / Admin2 name or email..." data-mm-ph="Admin1 / Admin2 နာမည် သို့မဟုတ် email ရှာရန်..." placeholder="Admin1 / Admin2 နာမည် သို့မဟုတ် email ရှာရန်..." />
+                <select id="mcAdminStatusFilter" data-mc-admin-status>
+                  <option value="all" data-en="All Statuses" data-mm="Status အားလုံး">Status အားလုံး</option>
+                  <option value="active">active</option>
+                  <option value="banned">banned</option>
+                </select>
+              </div>
+              <div class="sub" style="margin-bottom:6px" data-en="Status mutations are disabled until SQL definition, auth.uid(), search_path, grants, and audit logging are verified." data-mm="SQL definition၊ auth.uid()၊ search_path၊ grants နှင့် audit logging တို့ကို မစစ်ဆေးရသေးမချင်း Status ပြောင်းလဲမှုကို ပိတ်ထားသည်။">Status mutations are disabled until SQL definition, auth.uid(), search_path, grants, and audit logging are verified.</div>
+              <div class="mc-subgrid">
+                <div>
+                  <div style="font-weight:850;color:var(--text);margin-bottom:4px" data-en="Admin1 Accounts" data-mm="Admin1 အကောင့်များ">Admin1 အကောင့်များ</div>
+                  <div id="mcAdmin1List" class="mc-list"></div>
+                </div>
+                <div>
+                  <div style="font-weight:850;color:var(--text);margin-bottom:4px" data-en="Admin2 Accounts" data-mm="Admin2 အကောင့်များ">Admin2 အကောင့်များ</div>
+                  <div id="mcAdmin2List" class="mc-list"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mc-slot" style="border-style:solid;background:rgba(13,9,28,.75)">
+              <div style="font-weight:850;color:var(--text);margin-bottom:6px" data-en="Permission Overview (Read-Only)" data-mm="ခွင့်ပြုချက် ခြုံငုံသုံးသပ်ချက် (Read-Only)">ခွင့်ပြုချက် ခြုံငုံသုံးသပ်ချက် (Read-Only)</div>
+              <div id="mcPermissionMatrix" class="mc-matrix-wrap"></div>
+            </div>
+
+            <div class="mc-slot" style="border-style:solid;background:rgba(13,9,28,.75)">
+              <div style="font-weight:850;color:var(--text);margin-bottom:6px" data-en="Admin Activity History (Read-Only)" data-mm="Admin လုပ်ဆောင်ချက် မှတ်တမ်း (Read-Only)">Admin လုပ်ဆောင်ချက် မှတ်တမ်း (Read-Only)</div>
+              <div class="mc-toolbar">
+                <select id="mcActivityRoleFilter" data-mc-activity-role>
+                  <option value="all" data-en="All Admins (1 & 2)" data-mm="Admin အားလုံး (1 & 2)">Admin အားလုံး (1 & 2)</option>
+                  <option value="admin1">admin1</option>
+                  <option value="admin2">admin2</option>
+                </select>
+                <select id="mcActivityActionFilter" data-mc-activity-action>
+                  <option value="all" data-en="All Actions" data-mm="Action အားလုံး">Action အားလုံး</option>
+                </select>
+                <input id="mcActivitySearch" data-mc-activity-search data-en-ph="Search actor, entity, summary..." data-mm-ph="Actor, entity, summary ရှာရန်..." placeholder="Actor, entity, summary ရှာရန်..." />
+              </div>
+              <div id="mcAdminActivityList" class="mc-list"></div>
+            </div>
           </article>
 
           <article class="mc-card" id="mc-card-finance">
@@ -313,7 +368,7 @@
               </div>
               <span class="tag gold mc-status" data-en="Backend integration pending" data-mm="Backend integration pending">Backend integration pending</span>
             </div>
-            <div class="mc-slot" data-en="Reserved content area for Phase 2 implementation." data-mm="Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။">Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။</div>
+            <div class="mc-slot" data-en="Reserved content area for future implementation." data-mm="နောင် Phase တွင် ထည့်သွင်းမည့် နေရာ။">နောင် Phase တွင် ထည့်သွင်းမည့် နေရာ။</div>
           </article>
 
           <article class="mc-card" id="mc-card-orders-customers">
@@ -327,7 +382,7 @@
               </div>
               <span class="tag gold mc-status" data-en="Backend integration pending" data-mm="Backend integration pending">Backend integration pending</span>
             </div>
-            <div class="mc-slot" data-en="Reserved content area for Phase 2 implementation." data-mm="Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။">Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။</div>
+            <div class="mc-slot" data-en="Reserved content area for future implementation." data-mm="နောင် Phase တွင် ထည့်သွင်းမည့် နေရာ။">နောင် Phase တွင် ထည့်သွင်းမည့် နေရာ။</div>
           </article>
 
           <article class="mc-card" id="mc-card-store">
@@ -341,7 +396,7 @@
               </div>
               <span class="tag gold mc-status" data-en="Backend integration pending" data-mm="Backend integration pending">Backend integration pending</span>
             </div>
-            <div class="mc-slot" data-en="Reserved content area for Phase 2 implementation." data-mm="Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။">Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။</div>
+            <div class="mc-slot" data-en="Reserved content area for future implementation." data-mm="နောင် Phase တွင် ထည့်သွင်းမည့် နေရာ။">နောင် Phase တွင် ထည့်သွင်းမည့် နေရာ။</div>
           </article>
 
           <article class="mc-card" id="mc-card-security">
@@ -355,7 +410,7 @@
               </div>
               <span class="tag gold mc-status" data-en="Backend integration pending" data-mm="Backend integration pending">Backend integration pending</span>
             </div>
-            <div class="mc-slot" data-en="Reserved content area for Phase 2 implementation." data-mm="Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။">Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။</div>
+            <div class="mc-slot" data-en="Reserved content area for future implementation." data-mm="နောင် Phase တွင် ထည့်သွင်းမည့် နေရာ။">နောင် Phase တွင် ထည့်သွင်းမည့် နေရာ။</div>
           </article>
 
           <article class="mc-card" id="mc-card-health">
@@ -369,7 +424,7 @@
               </div>
               <span class="tag gold mc-status" data-en="Backend integration pending" data-mm="Backend integration pending">Backend integration pending</span>
             </div>
-            <div class="mc-slot" data-en="Reserved content area for Phase 2 implementation." data-mm="Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။">Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။</div>
+            <div class="mc-slot" data-en="Reserved content area for future implementation." data-mm="နောင် Phase တွင် ထည့်သွင်းမည့် နေရာ။">နောင် Phase တွင် ထည့်သွင်းမည့် နေရာ။</div>
           </article>
         </div>
       </section>
@@ -433,6 +488,7 @@
     let orderRows = [], depositRows = [], customerRows = [], walletRows = [], walletTxRows = [], adminRows = [], presenceRows = [], activityRows = [], masterControls = [], packageRows = [];
     let sectionErrors = { orders: "", deposits: "", customers: "", finance: "", wallets: "", packages: "", sync: "", controls: "", admins: "", presence: "", audit: "" };
     let selectedCustomerSummaryText = "";
+    let mcAdminSearch = "", mcAdminStatusFilter = "all", mcActivityRoleFilter = "all", mcActivityActionFilter = "all", mcActivitySearch = "";
     const listenersAttached = [];
 
     function addTrackedListener(target, type, handler, options){
@@ -455,6 +511,17 @@
       orders_locked: { en: ["Orders Lock", "Blocks new Orders only."], mm: ["Orders Lock", "Order အသစ်တင်ခြင်းကိုသာ ပိတ်မည်။"] },
       deposits_locked: { en: ["Deposits Lock", "Blocks new Deposits only."], mm: ["Deposits Lock", "Deposit အသစ်တင်ခြင်းကိုသာ ပိတ်မည်။"] }
     };
+
+    const MC_PERMISSION_MATRIX = [
+      { domainEn: "Order management", domainMm: "Order စီမံခန့်ခွဲမှု", admin1: "View, Update, Approve", admin2: "—", basis: "business" },
+      { domainEn: "Deposit management", domainMm: "Deposit စီမံခန့်ခွဲမှု", admin1: "View, Approve, Reject", admin2: "—", basis: "business" },
+      { domainEn: "Package cost management", domainMm: "Package cost စီမံမှု", admin1: "View, Update", admin2: "—", basis: "business" },
+      { domainEn: "Wallet management", domainMm: "Wallet စီမံခန့်ခွဲမှု", admin1: "View, Update", admin2: "—", basis: "business" },
+      { domainEn: "Customer approval & status", domainMm: "Customer ခွင့်ပြုချက်နှင့် status", admin1: "—", admin2: "View, Update, Approve, Reject", basis: "business" },
+      { domainEn: "Customer chat & account requests", domainMm: "Chat နှင့် Account requests", admin1: "—", admin2: "View, Create, Update", basis: "business" },
+      { domainEn: "Out-of-stock, store content & payment display", domainMm: "Out-of-stock, Store content & Payment", admin1: "—", admin2: "View, Create, Update, Delete", basis: "business" },
+      { domainEn: "Granular RBAC & permission grants", domainMm: "Granular RBAC နှင့် permission grants", admin1: "None", admin2: "None", basis: "pending" }
+    ];
 
     function setMasterControlAccess(isAuthorized){
       const bar = $("masterControlBar");
@@ -493,6 +560,97 @@
       document.querySelectorAll(".dock button").forEach(x => {
         x.classList.toggle("active", viewName !== "master-control" && x.dataset.t === viewName);
       });
+    }
+
+    function renderMcAdminAccounts(){
+      const pMap = new Map((presenceRows || []).map(p => [p.user_id, p]));
+      const q = mcAdminSearch.trim().toLowerCase();
+      const filtered = (adminRows || [])
+        .filter(a => a && (a.role === "admin1" || a.role === "admin2"))
+        .filter(a => !currentProfile || a.id !== currentProfile.id)
+        .filter(a => mcAdminStatusFilter === "all" || String(a.status || "") === mcAdminStatusFilter)
+        .filter(a => !q || [a.display_name, a.email, a.role, a.status].some(v => String(v || "").toLowerCase().includes(q)));
+
+      const renderRoleList = (role) => {
+        const rows = filtered.filter(a => a.role === role);
+        if (!rows.length) return `<div class="sub">${tr("No matching accounts.", "ကိုက်ညီသော အကောင့် မရှိပါ။")}</div>`;
+        return rows.map(a => {
+          const pres = pMap.get(a.id);
+          const online = pres && pres.last_seen_at && (Date.now() - new Date(pres.last_seen_at).getTime() < 120000);
+          return `<div class="mc-account-row">
+            <div class="row-title">
+              <b>${esc(a.display_name || a.email || shortId(a.id))}</b>
+              <span class="tag ${a.status === "active" ? "approved" : "rejected"}">${esc(a.status || "unknown")}</span>
+            </div>
+            <div class="sub">${esc(a.email || "—")} · ${esc(a.role)}</div>
+            <div class="kv-line">
+              <span class="tag ${online ? "approved" : "rejected"}">${online ? "ONLINE" : "OFFLINE"}</span>
+              <span>${tr("Page","စာမျက်နှာ")}: ${esc(pres?.page || "—")}</span>
+              <span>${pres?.last_seen_at ? new Date(pres.last_seen_at).toLocaleString() : tr("No heartbeat","Heartbeat မရှိ")}</span>
+            </div>
+          </div>`;
+        }).join("");
+      };
+
+      $("mcAdmin1List").innerHTML = renderRoleList("admin1");
+      $("mcAdmin2List").innerHTML = renderRoleList("admin2");
+    }
+
+    function renderMcPermissionOverview(){
+      const basisLabel = (b) => b === "pending"
+        ? `<span class="mc-pill pending">${tr("Backend implementation pending", "Backend implementation pending")}</span>`
+        : `<span class="mc-pill unverified">${tr("Business responsibility only", "Business responsibility only")}</span>`;
+
+      $("mcPermissionMatrix").innerHTML = `<table class="mc-matrix">
+        <thead>
+          <tr>
+            <th>${tr("Responsibility / Scope", "တာဝန် / နယ်ပယ်")}</th>
+            <th>Admin1</th>
+            <th>Admin2</th>
+            <th>${tr("Verification Status", "အတည်ပြုအခြေအနေ")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${MC_PERMISSION_MATRIX.map(r => `<tr>
+            <td><b>${esc(currentLang === "mm" ? r.domainMm : r.domainEn)}</b></td>
+            <td>${esc(r.admin1)}</td>
+            <td>${esc(r.admin2)}</td>
+            <td>${basisLabel(r.basis)}</td>
+          </tr>`).join("")}
+        </tbody>
+      </table>`;
+    }
+
+    function renderMcAdminActivity(){
+      const adminLogs = (activityRows || []).filter(a => a && (a.actor_role === "admin1" || a.actor_role === "admin2"));
+      const actions = Array.from(new Set(adminLogs.map(a => a.action).filter(Boolean))).sort();
+      const actionSelect = $("mcActivityActionFilter");
+      if (actionSelect) {
+        const prev = mcActivityActionFilter;
+        actionSelect.innerHTML = `<option value="all">${tr("All Actions", "Action အားလုံး")}</option>` +
+          actions.map(act => `<option value="${esc(act)}"${prev === act ? " selected" : ""}>${esc(act)}</option>`).join("");
+      }
+
+      const q = mcActivitySearch.trim().toLowerCase();
+      const rows = adminLogs
+        .filter(a => mcActivityRoleFilter === "all" || a.actor_role === mcActivityRoleFilter)
+        .filter(a => mcActivityActionFilter === "all" || a.action === mcActivityActionFilter)
+        .filter(a => !q || [a.actor_email, a.actor_role, a.action, a.entity, a.summary].some(v => String(v || "").toLowerCase().includes(q)));
+
+      $("mcAdminActivityList").innerHTML = rows.length ? rows.slice(0, 60).map(a => `<div class="mc-account-row">
+        <div class="row-title">
+          <b>${esc(a.actor_email || "admin")} · <span class="tag info">${esc(a.actor_role || "admin")}</span></b>
+          <span class="sub nowrap">${a.created_at ? new Date(a.created_at).toLocaleString() : ""}</span>
+        </div>
+        <div class="kv-line"><span>${esc(a.entity || "—")} · ${esc(a.action || "—")}</span></div>
+        <div class="sub">${esc(a.summary || "—")}</div>
+      </div>`).join("") : `<div class="sub">${tr("No admin activity logs.", "Admin လုပ်ဆောင်ချက် မှတ်တမ်း မရှိပါ။")}</div>`;
+    }
+
+    function renderMcAdminModule(){
+      renderMcAdminAccounts();
+      renderMcPermissionOverview();
+      renderMcAdminActivity();
     }
 
     function userLabelById(uid){
@@ -748,6 +906,9 @@
       renderControls();
       renderOpsPackages();
       renderAudit();
+      if (currentProfile && currentProfile.role === "super_admin" && currentProfile.status === "active") {
+        renderMcAdminModule();
+      }
     }
 
     function renderQueue(){
@@ -1135,6 +1296,12 @@
       }
       setActiveTopView("master-control");
     });
+
+    addTrackedListener($("mcAdminSearch"), "input", e => { mcAdminSearch = e.target.value || ""; renderMcAdminAccounts(); });
+    addTrackedListener($("mcAdminStatusFilter"), "change", e => { mcAdminStatusFilter = e.target.value || "all"; renderMcAdminAccounts(); });
+    addTrackedListener($("mcActivityRoleFilter"), "change", e => { mcActivityRoleFilter = e.target.value || "all"; renderMcAdminActivity(); });
+    addTrackedListener($("mcActivityActionFilter"), "change", e => { mcActivityActionFilter = e.target.value || "all"; renderMcAdminActivity(); });
+    addTrackedListener($("mcActivitySearch"), "input", e => { mcActivitySearch = e.target.value || ""; renderMcAdminActivity(); });
 
     document.querySelectorAll(".dock button").forEach(b => addTrackedListener(b, "click", () => {
       setActiveTopView(b.dataset.t);
