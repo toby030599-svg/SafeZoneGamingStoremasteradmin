@@ -17,14 +17,14 @@
     html,body{margin:0;max-width:100%;overflow-x:hidden;background:radial-gradient(circle at 50% -12%,#2a1859 0%,var(--bg) 68%);color:var(--text);font:13px/1.5 "Noto Sans Myanmar",system-ui,sans-serif;padding-bottom:calc(86px + env(safe-area-inset-bottom))}
     .hidden{display:none!important}
     .app{max-width:1120px;margin:0 auto;padding:12px}
-    .top{position:sticky;top:0;z-index:40;display:flex;flex-direction:column;align-items:stretch; gap:10px;padding:11px 14px;border-radius:18px;background:rgba(12,9,24,.95);backdrop-filter:blur(16px);border:1px solid var(--line)}
-    .brand{display:flex;align-items:center;gap:10px;min-width:0;width:100%;flex:none} brand > div:last-child{flex:1;min-width:0}
+    .top{position:sticky;top:0;z-index:40;display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:11px 14px;border-radius:18px;background:rgba(12,9,24,.95);backdrop-filter:blur(16px);border:1px solid var(--line)}
+    .brand{display:flex;align-items:center;gap:10px;min-width:0;width:100%;flex:none}
+    .brand > div:last-child{flex:1;min-width:0}
     .logo-wrap{width:42px;height:42px;flex:0 0 42px;border-radius:12px;overflow:hidden;position:relative;border:1px solid rgba(251,191,36,.35);background:linear-gradient(135deg,var(--gold),var(--purple),var(--cyan))}
     .logo-img{width:100%;height:100%;object-fit:cover;display:block}
     .logo{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:950;color:#090713;background:linear-gradient(135deg,var(--gold),var(--purple),var(--cyan));flex:0 0 42px}
     .badge-tier{font-size:10px;padding:2px 8px;border-radius:999px;color:var(--gold);background:rgba(251,191,36,.16);border:1px solid rgba(251,191,36,.45);font-weight:900;white-space:nowrap}
-    .sub{font-size:11px;color:var(--muted);overflow-wrap:normal;word-break:normal
-}
+    .sub{font-size:11px;color:var(--muted);overflow-wrap:normal;word-break:normal}
     .nowrap{white-space:nowrap}
     .actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
     button,input,select{font:inherit;color:var(--text);font-size:12px;border-radius:11px;border:1px solid var(--line);background:var(--card2);padding:8px 11px;max-width:100%}
@@ -35,6 +35,17 @@
     .bad{background:rgba(251,113,133,.16);color:var(--bad);border-color:rgba(251,113,133,.45)}
     .ghost{background:rgba(129,140,248,.14)}
     .copy{padding:3px 8px;font-size:10px;background:rgba(34,211,238,.12);border-color:rgba(34,211,238,.35);color:var(--cyan);white-space:nowrap;flex:0 0 auto}
+    /* Phase 1: Independent Master Control header bar & shell cards */
+    .mc-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px;padding:9px 12px;border-radius:15px;background:linear-gradient(135deg,rgba(168,85,247,.16),rgba(12,9,24,.94));border:1px solid rgba(251,191,36,.36)}
+    .mc-trigger{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:11px;border:1px solid rgba(251,191,36,.5);background:rgba(24,18,48,.95);color:var(--gold);font-weight:900;letter-spacing:.03em}
+    .mc-trigger.active{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#090713;border-color:transparent}
+    .mc-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:10px}
+    @media(min-width:680px){.mc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(min-width:980px){.mc-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    .mc-card{background:rgba(13,9,28,.88);border:1px solid var(--line);border-radius:16px;padding:13px;display:grid;gap:8px;align-content:start}
+    .mc-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+    .mc-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:15px;font-weight:900;background:rgba(129,140,248,.16);border:1px solid rgba(129,140,248,.35);color:var(--cyan);flex:0 0 auto}
+    .mc-slot{min-height:48px;border-radius:12px;border:1px dashed rgba(129,140,248,.28);background:rgba(24,18,48,.55);padding:9px 10px;font-size:11px;color:var(--muted)}
     .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 12px}
     @media(min-width:760px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
     .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
@@ -155,6 +166,15 @@
         </div>
       </header>
 
+      <!-- Separate Super Admin Control Center Entry (Hidden until verified active super_admin) -->
+      <div id="masterControlBar" class="mc-bar hidden" aria-label="Master Control Center Bar">
+        <button id="masterControlTrigger" class="mc-trigger" type="button" aria-expanded="false" aria-controls="tab-master-control">
+          <span aria-hidden="true">⌘</span>
+          <span data-en="MASTER CONTROL" data-mm="MASTER CONTROL">MASTER CONTROL</span>
+        </button>
+        <span class="tag gold" data-en="Tier 0 Control Center" data-mm="Tier 0 ထိန်းချုပ်ဗဟို">Tier 0 ထိန်းချုပ်ဗဟို</span>
+      </div>
+
       <!-- Tab: Queue (Orders & Deposits) -->
       <section id="tab-queue" class="panel" style="margin-top:12px">
         <div class="panel-top">
@@ -256,6 +276,103 @@
         <div class="sub" style="margin-bottom:8px" data-en="System history log: tracks Google Sheet price syncs, order/deposit approvals, and security lock changes." data-mm="စနစ်၏ လုပ်ဆောင်ချက်မှတ်တမ်း — Google Sheet ဈေးနှုန်း Sync လုပ်ချိန်၊ Admin ခွင့်ပြု/ပယ်ချမှုများနှင့် လုံခြုံရေး Lock ပြောင်းလဲမှုများကို မှတ်တမ်းတင်ထားပါသည်။">စနစ်၏ လုပ်ဆောင်ချက်မှတ်တမ်း — Google Sheet ဈေးနှုန်း Sync လုပ်ချိန်၊ Admin ခွင့်ပြု/ပယ်ချမှုများနှင့် လုံခြုံရေး Lock ပြောင်းလဲမှုများကို မှတ်တမ်းတင်ထားပါသည်။</div>
         <div id="auditList"></div>
       </section>
+
+      <!-- Independent Tab: MASTER CONTROL (Phase 1 UI Shells Only) -->
+      <section id="tab-master-control" class="panel hidden" style="margin-top:12px">
+        <div class="panel-top">
+          <div>
+            <h2 data-en="MASTER CONTROL" data-mm="MASTER CONTROL">MASTER CONTROL</h2>
+            <div class="sub" data-en="Independent Super Admin control center shell. Existing six menus remain unchanged." data-mm="သီးခြား Super Admin ထိန်းချုပ်ဗဟို UI shell ဖြစ်သည်။ လက်ရှိ Menu ၆ ခုကို မပြောင်းလဲထားပါ။">သီးခြား Super Admin ထိန်းချုပ်ဗဟို UI shell ဖြစ်သည်။ လက်ရှိ Menu ၆ ခုကို မပြောင်းလဲထားပါ။</div>
+          </div>
+          <span class="tag info" data-en="Phase 1 UI Shell" data-mm="Phase 1 UI Shell">Phase 1 UI Shell</span>
+        </div>
+
+        <div class="mc-grid">
+          <article class="mc-card" id="mc-card-admins">
+            <div class="mc-card-head">
+              <div style="display:flex;gap:8px;align-items:center">
+                <div class="mc-icon" aria-hidden="true">👤</div>
+                <div>
+                  <div style="font-weight:900" data-en="Admin Account & Permission Control" data-mm="Admin အကောင့်နှင့် ခွင့်ပြုချက် ထိန်းချုပ်မှု">Admin အကောင့်နှင့် ခွင့်ပြုချက် ထိန်းချုပ်မှု</div>
+                  <div class="sub" data-en="Role assignment, access review, and privilege governance." data-mm="Role သတ်မှတ်မှု၊ ဝင်ရောက်ခွင့် စစ်ဆေးမှုနှင့် အခွင့်အာဏာ စီမံခန့်ခွဲမှု။">Role သတ်မှတ်မှု၊ ဝင်ရောက်ခွင့် စစ်ဆေးမှုနှင့် အခွင့်အာဏာ စီမံခန့်ခွဲမှု။</div>
+                </div>
+              </div>
+              <span class="tag gold mc-status" data-en="Backend integration pending" data-mm="Backend integration pending">Backend integration pending</span>
+            </div>
+            <div class="mc-slot" data-en="Reserved content area for Phase 2 implementation." data-mm="Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။">Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။</div>
+          </article>
+
+          <article class="mc-card" id="mc-card-finance">
+            <div class="mc-card-head">
+              <div style="display:flex;gap:8px;align-items:center">
+                <div class="mc-icon" aria-hidden="true">💳</div>
+                <div>
+                  <div style="font-weight:900" data-en="Financial Control" data-mm="ငွေကြေး ထိန်းချုပ်မှု">ငွေကြေး ထိန်းချုပ်မှု</div>
+                  <div class="sub" data-en="Wallet thresholds, reconciliation checks, and payout guardrails." data-mm="Wallet ကန့်သတ်ချက်၊ စာရင်းညှိမှုနှင့် ထိန်းချုပ်စည်းမျဉ်းများ။">Wallet ကန့်သတ်ချက်၊ စာရင်းညှိမှုနှင့် ထိန်းချုပ်စည်းမျဉ်းများ။</div>
+                </div>
+              </div>
+              <span class="tag gold mc-status" data-en="Backend integration pending" data-mm="Backend integration pending">Backend integration pending</span>
+            </div>
+            <div class="mc-slot" data-en="Reserved content area for Phase 2 implementation." data-mm="Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။">Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။</div>
+          </article>
+
+          <article class="mc-card" id="mc-card-orders-customers">
+            <div class="mc-card-head">
+              <div style="display:flex;gap:8px;align-items:center">
+                <div class="mc-icon" aria-hidden="true">🛡️</div>
+                <div>
+                  <div style="font-weight:900" data-en="Order & Customer Control" data-mm="အော်ဒါနှင့် Customer ထိန်းချုပ်မှု">အော်ဒါနှင့် Customer ထိန်းချုပ်မှု</div>
+                  <div class="sub" data-en="Escalation holds, account status review, and risk flags." data-mm="အရေးပေါ် ရပ်ဆိုင်းမှု၊ အကောင့်အခြေအနေ စစ်ဆေးမှုနှင့် သတိပေးချက်များ။">အရေးပေါ် ရပ်ဆိုင်းမှု၊ အကောင့်အခြေအနေ စစ်ဆေးမှုနှင့် သတိပေးချက်များ။</div>
+                </div>
+              </div>
+              <span class="tag gold mc-status" data-en="Backend integration pending" data-mm="Backend integration pending">Backend integration pending</span>
+            </div>
+            <div class="mc-slot" data-en="Reserved content area for Phase 2 implementation." data-mm="Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။">Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။</div>
+          </article>
+
+          <article class="mc-card" id="mc-card-store">
+            <div class="mc-card-head">
+              <div style="display:flex;gap:8px;align-items:center">
+                <div class="mc-icon" aria-hidden="true">🏪</div>
+                <div>
+                  <div style="font-weight:900" data-en="Store Management" data-mm="စတိုး စီမံခန့်ခွဲမှု">စတိုး စီမံခန့်ခွဲမှု</div>
+                  <div class="sub" data-en="Storefront policies, channel visibility, and sync oversight." data-mm="စတိုးမူဝါဒ၊ ချန်နယ်မြင်ကွင်းနှင့် Sync စောင့်ကြည့်မှု။">စတိုးမူဝါဒ၊ ချန်နယ်မြင်ကွင်းနှင့် Sync စောင့်ကြည့်မှု။</div>
+                </div>
+              </div>
+              <span class="tag gold mc-status" data-en="Backend integration pending" data-mm="Backend integration pending">Backend integration pending</span>
+            </div>
+            <div class="mc-slot" data-en="Reserved content area for Phase 2 implementation." data-mm="Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။">Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။</div>
+          </article>
+
+          <article class="mc-card" id="mc-card-security">
+            <div class="mc-card-head">
+              <div style="display:flex;gap:8px;align-items:center">
+                <div class="mc-icon" aria-hidden="true">🔐</div>
+                <div>
+                  <div style="font-weight:900" data-en="Security Center" data-mm="လုံခြုံရေး ဗဟို">လုံခြုံရေး ဗဟို</div>
+                  <div class="sub" data-en="Session posture, lockdown policies, and anomaly inspection." data-mm="Session အခြေအနေ၊ Lock မူဝါဒနှင့် ပုံမှန်မဟုတ်မှု စစ်ဆေးခြင်း။">Session အခြေအနေ၊ Lock မူဝါဒနှင့် ပုံမှန်မဟုတ်မှု စစ်ဆေးခြင်း။</div>
+                </div>
+              </div>
+              <span class="tag gold mc-status" data-en="Backend integration pending" data-mm="Backend integration pending">Backend integration pending</span>
+            </div>
+            <div class="mc-slot" data-en="Reserved content area for Phase 2 implementation." data-mm="Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။">Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။</div>
+          </article>
+
+          <article class="mc-card" id="mc-card-health">
+            <div class="mc-card-head">
+              <div style="display:flex;gap:8px;align-items:center">
+                <div class="mc-icon" aria-hidden="true">🩺</div>
+                <div>
+                  <div style="font-weight:900" data-en="System Health & Backup" data-mm="စနစ်ကျန်းမာရေးနှင့် Backup">စနစ်ကျန်းမာရေးနှင့် Backup</div>
+                  <div class="sub" data-en="Service readiness checks, snapshot schedules, and recovery." data-mm="ဝန်ဆောင်မှု အသင့်ဖြစ်မှု၊ Backup အစီအစဉ်နှင့် ပြန်လည်ရယူမှု။">ဝန်ဆောင်မှု အသင့်ဖြစ်မှု၊ Backup အစီအစဉ်နှင့် ပြန်လည်ရယူမှု။</div>
+                </div>
+              </div>
+              <span class="tag gold mc-status" data-en="Backend integration pending" data-mm="Backend integration pending">Backend integration pending</span>
+            </div>
+            <div class="mc-slot" data-en="Reserved content area for Phase 2 implementation." data-mm="Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။">Phase 2 တွင် ထည့်သွင်းမည့် နေရာ။</div>
+          </article>
+        </div>
+      </section>
     </div>
 
     <nav class="dock">
@@ -339,6 +456,45 @@
       deposits_locked: { en: ["Deposits Lock", "Blocks new Deposits only."], mm: ["Deposits Lock", "Deposit အသစ်တင်ခြင်းကိုသာ ပိတ်မည်။"] }
     };
 
+    function setMasterControlAccess(isAuthorized){
+      const bar = $("masterControlBar");
+      const sec = $("tab-master-control");
+      const trig = $("masterControlTrigger");
+      if (!bar || !sec || !trig) return;
+      if (!isAuthorized) {
+        bar.classList.add("hidden");
+        sec.classList.add("hidden");
+        trig.classList.remove("active");
+        trig.setAttribute("aria-expanded", "false");
+        return;
+      }
+      bar.classList.remove("hidden");
+    }
+
+    function setActiveTopView(viewName){
+      const isMaster = viewName === "master-control";
+      if (isMaster && (!currentProfile || currentProfile.role !== "super_admin" || currentProfile.status !== "active")) {
+        setMasterControlAccess(false);
+        viewName = "queue";
+      }
+      const tabs = ["queue","customers","finance","admins","ops","audit"];
+      tabs.forEach(x => {
+        const el = $("tab-" + x);
+        if (el) el.classList.toggle("hidden", viewName !== x);
+      });
+      $("depositQueuePanel").classList.toggle("hidden", viewName !== "queue");
+      const mcSec = $("tab-master-control");
+      const mcTrig = $("masterControlTrigger");
+      if (mcSec) mcSec.classList.toggle("hidden", viewName !== "master-control");
+      if (mcTrig) {
+        mcTrig.classList.toggle("active", viewName === "master-control");
+        mcTrig.setAttribute("aria-expanded", viewName === "master-control" ? "true" : "false");
+      }
+      document.querySelectorAll(".dock button").forEach(x => {
+        x.classList.toggle("active", viewName !== "master-control" && x.dataset.t === viewName);
+      });
+    }
+
     function userLabelById(uid){
       const c = customerRows.find(x => x.id === uid);
       if (c) return { name: c.display_name || c.email || shortId(uid), email: c.email || "", role: "customer" };
@@ -376,10 +532,12 @@
       const { data, error } = await sb.from("profiles").select("id,email,role,status,display_name").eq("id", session.user.id).maybeSingle();
       if (error) throw error;
       if (!data || data.id !== session.user.id || data.role !== "super_admin" || data.status !== "active") {
+        setMasterControlAccess(false);
         await forceMasterLogout("Active Super Admin account only.");
         throw Error("Active Super Admin account only.");
       }
       currentProfile = data;
+      setMasterControlAccess(true);
       $("loginGate").classList.add("hidden");
       $("masterApp").classList.remove("hidden");
       $("masterIdentity").textContent = data.display_name || data.email || "Master Admin";
@@ -399,10 +557,12 @@
         const { data, error } = await sb.auth.getSession();
         const session = data?.session;
         if (error || !session || !session.user || !session.user.id) {
+          setMasterControlAccess(false);
           await forceMasterLogout("Session expired. Please sign in again.");
           return false;
         }
         if (currentProfile && session.user.id !== currentProfile.id) {
+          setMasterControlAccess(false);
           await forceMasterLogout("Session user changed.");
           return false;
         }
@@ -413,24 +573,30 @@
           .maybeSingle();
         if (pErr) {
           console.error("[MasterAdmin] Session revalidation query error:", pErr);
+          setMasterControlAccess(false);
           await forceMasterLogout("Unable to verify Master Admin session. Please sign in again.");
           return false;
         }
         if (!profile || profile.id !== session.user.id || profile.role !== "super_admin" || profile.status !== "active") {
+          setMasterControlAccess(false);
           await forceMasterLogout("Super Admin access revoked or inactive.");
           return false;
         }
         currentProfile = profile;
+        setMasterControlAccess(true);
         $("masterIdentity").textContent = profile.display_name || profile.email || "Master Admin";
         return true;
       } catch (err) {
         console.error("[MasterAdmin] revalidateMasterSession error:", err);
+        setMasterControlAccess(false);
         await forceMasterLogout("Session verification failed. Please sign in again.");
         return false;
       }
     }
 
     async function forceMasterLogout(reasonMessage){
+      setMasterControlAccess(false);
+      setActiveTopView("queue");
       if (isLoggingOut && !currentProfile && !masterChannel) {
         $("masterApp").classList.add("hidden");
         $("loginGate").classList.remove("hidden");
@@ -962,11 +1128,16 @@
 
     addTrackedListener(document, "click", handleDocumentClick);
 
+    addTrackedListener($("masterControlTrigger"), "click", () => {
+      if (!currentProfile || currentProfile.role !== "super_admin" || currentProfile.status !== "active") {
+        setMasterControlAccess(false);
+        return;
+      }
+      setActiveTopView("master-control");
+    });
+
     document.querySelectorAll(".dock button").forEach(b => addTrackedListener(b, "click", () => {
-      const t = b.dataset.t;
-      ["queue","customers","finance","admins","ops","audit"].forEach(x => $("tab-" + x).classList.toggle("hidden", x !== t));
-      $("depositQueuePanel").classList.toggle("hidden", t !== "queue");
-      document.querySelectorAll(".dock button").forEach(x => x.classList.toggle("active", x === b));
+      setActiveTopView(b.dataset.t);
     }));
 
     $("cmCloseBtn").onclick = () => $("customerModal").classList.add("hidden");
