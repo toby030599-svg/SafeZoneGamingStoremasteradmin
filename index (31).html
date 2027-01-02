@@ -911,7 +911,6 @@
       const walletSumText = noPriorFetch(wState) ? tr("Unavailable", "မရရှိပါ") : money(wallets.reduce((s, w) => s + Number(w.balance || 0), 0));
       const depositSumText = noPriorFetch(dState) ? tr("Unavailable", "မရရှိပါ") : money(deposits.reduce((s, d) => s + Number(d.amount || 0), 0));
       const txNetText = noPriorFetch(fState) ? tr("Unavailable", "မရရှိပါ") : money(txs.reduce((s, x) => s + Number(x.amount || 0), 0));
-      const pendingDeposits = deposits.filter(d => d.status === "pending");
 
       $("mcFinKpis").innerHTML = `
         <div class="mc-fin-kpi"><small>${tr("Loaded Wallets (≤500)","Loaded Wallets (≤500)")}</small><strong style="color:var(--cyan)">${noPriorFetch(wState) ? tr("Error","အမှား") : wallets.length}</strong></div>
